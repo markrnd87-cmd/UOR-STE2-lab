@@ -1,14 +1,23 @@
 # UOR-STE2 v2.0 Prototyping Lab
 
-A full-stack prototyping workbench for **UOR-STE2 v2.0** (`uor-ste2/2.0`, Rev 9) prose governance, **Q8 5-exit Hohfeldian diagnostics**, **Section 15 seam artifact generation**, and **A/B/C empirical pilot benchmarking** backed by the Gemini Interactions API (`@google/genai`).
+A full-stack prototyping workbench and native **LexLean 1.2 semantic model** (`model/uor-ste2/`) for **UOR-STE2 v2.0** (`uor-ste2/2.0`) prose governance, **Q8 5-exit Hohfeldian diagnostics** across all 88 live `UOR-Foundation/lexlean` compiler codes, **Section 15 seam artifact generation**, and **A/B/C empirical pilot benchmarking** backed by the Gemini Interactions API (`@google/genai`).
 
-> **Epistemic & Engine Boundary (DEC-08):** This application performs **deterministic structural JSON scoring** and **static `.lex.tex` pre-flight checks** only. It intentionally contains **zero** TypeScript or regex STE prose linters. Tier 1 prose auditing (`joint_full_pass`) is delegated to an external certified Rust/WASM auditor compiled from `.lex.tex` via [`UOR-Foundation/lexlean`](https://github.com/UOR-Foundation/lexlean); until executed locally or via CI, `prose_audit.status` remains `PENDING_LOCAL_LEXLEAN`.
+> **Epistemic & Engine Boundary (DEC-08):** The web workbench and Python runner perform **deterministic structural JSON scoring** and **static `.lex.tex` pre-flight checks** only—they intentionally contain **zero** TypeScript, Python, or regex STE prose linters. The formal semantics and Stage 1 prose/surface auditor live natively inside [`model/uor-ste2/`](model/uor-ste2/) as LexLean 1.2 `.lex.tex` modules checked with **`lexlean 0.4.4`** (`lock --check`, `fmt --check --all`, `check --all`). Until Lean 4.32.2 kernel replay (`lexlean verify`) and certified Rust export (`lexlean production build`) execute locally or in CI, `prose_audit.status` remains `PENDING_LOCAL_LEXLEAN`.
 
 ---
 
 ## Key Capabilities
 
-### 1. A/B/C Empirical Pilot & DEC-08 Structural Scorer
+### 1. Native LexLean 1.2 Semantic Model (`model/uor-ste2/`)
+A standalone, zero-external-dependency LexLean 1.2 project synced to live [`UOR-Foundation/lexlean`](https://github.com/UOR-Foundation/lexlean) (`b77bae86`, `lexlean 0.4.4`, `leanprover/lean4:v4.32.2`):
+- **Canonical Project & Lockfile:** `model/uor-ste2/lexlean.toml` (`spec = "lexlean/project/2"`) and compiler-generated `model/uor-ste2/lexlean.lock` (`spec = "lexlean/lock/4"` with BLAKE3 `compiler_semantics`, `project_config_kappa`, `tree_kappa`, and `manifest_kappa`).
+- **Native Lexicon Package (`language/uor.ste/`):** Confirmed `lexicon.toml` (`spec = "lexlean/lexicon/1"`) + 9 `lexlean/entry/1` files under `entries/*.toml` covering module titles and UOR-STE2 concepts (`ste-first-order-fault`, `ste-second-order-disability`, `ste-epistemic-measured`).
+- **Three Canonical Semantic Modules (`lexlean check` Passing)** (`source blake3:751704e0...`, `semantic blake3:45da8751...`):
+  - `src/Q8Errors.lex.tex` (`UorSte2.Q8Errors`): 5-exit Hohfeldian router partitioning all **88 live `LL*` codes** from `model/errors.toml` (`exit 1`: 58, `exit 2`: 15, `exit 3`: 10 including `LLB6004`, `exit 4`: 4, `exit 70`: 1) plus `STE1012`, `STE1084`, `STE2085`, and fail-closed witness `9999` (`production: {targets: [rust-std]}`, 6 theorems).
+  - `src/EpistemicGate.lex.tex` (`UorSte2.EpistemicGate`): Formal Hohfeldian authority squares (`ClaimLevel`, `ActorRole`, `ResourceClass`, `DeonticModality`, `GovernanceVerdict`), R2 epistemic gate, `STE2085` owner-only attestation power, and DEC-04 conflict precedence (*prohibition beats liberty*, 4 theorems).
+  - `src/SteAuditor.lex.tex` (`UorSte2.SteAuditor`): DEC-08 Stage 1 `Bytes` prose & `LLL1002` surface auditor importing `EpistemicGate` and `Q8Errors` (`production: {effects: [allocation, overflow], targets: [rust-std]}`, 4 theorems).
+
+### 2. A/B/C Empirical Pilot & DEC-08 Structural Scorer
 - **Paired 3-Arm Governance Protocol:** Holds the model, neutral JSON schema (`NEUTRAL_SCHEMA`), and prompt stimuli constant while varying only governance context across:
   - `arm_a` — **Arm A (Control):** Unmanaged baseline UOR prose + 5-field `errors.toml` summary.
   - `arm_b` — **Arm B (UOR-STE1):** ASD-STE100 Issue 9 core + 5-field `errors.toml` summary.
@@ -22,21 +31,21 @@ A full-stack prototyping workbench for **UOR-STE2 v2.0** (`uor-ste2/2.0`, Rev 9)
   - `smoke_t0` (**Smoke Pool · T=0.0, 12 cells**): Preloaded with the Rev 9 2/12 partial smoke checkpoint and 10 pending cells ready to resume via `/api/pilot/run-trial`.
   - `sweep_t07` (**Sweep Pool · T=0.7, 60 cells**): Evaluates stochastic reliability with `pass@1`, `pass^3`, and `pass^5` (`comb(c, k) / comb(n, k)`). Mixed-pool scoring throws an explicit error.
 - **Suite 4 Context Economics:** Tracks `prompt_token_count`, `candidates_token_count`, and `cached_content_token_count` per completed run and computes median input-token deltas against baseline `arm_a`.
-- **JSONL Persistence & Round-Trip:** Saves pools in browser `localStorage` and supports **Export JSONL** / **Import JSONL** while preserving externally populated `prose_audit` (`PASS` / `FAIL`) verdicts.
+- **JSONL Persistence & Round-Trip:** Saves pools in browser `localStorage` and supports **Export JSONL** / **Import JSONL** while preserving Rev 9 checkpoint summaries and externally populated `prose_audit` (`PASS` / `FAIL`) verdicts.
 
-### 2. Q8 5-Exit Diagnostic Registry & Hohfeldian Router
-- **Interactive 5-Exit Router:** Mirrors `spec/src/SteQ8Errors.lex.tex` exit mapping across closed `LL*` compiler codes (`1`, `2`, `3`, `4`, `70`), separate `STE*` governance codes (`STE1084` exit `1`, `STE2085` exit `2`), and fail-closed unmodeled witnesses (e.g., `9999` -> `exit = 2`, `needsR5Registration = true`, `ESCALATE TO Repo Owner`).
-- **Searchable 14-Entry Catalog:** Filter by namespace (`LL*` / `STE*`), exit code, or keyword and inspect `actor_action` + `INVALID:` / `VALID:` parity pairs.
-- **Static `SteQ8Errors.lex.tex` Pre-Flight Checker:** Counts `%` characters and tabs (`LLL1002`), checks balanced parentheses, flags reserved LexLean definition names (`depth`, `parent`, `via`, `apply`), and counts `definition{}` / `theorem{}` blocks (`STATIC_PREFLIGHT_ONLY`).
+### 3. Q8 5-Exit Diagnostic Registry & Hohfeldian Router
+- **Interactive 5-Exit Router:** Mirrors `model/uor-ste2/src/Q8Errors.lex.tex` across all 88 live `LL*` compiler codes (`1`, `2`, `3`, `4`, `70`), separate `STE*` governance codes (`STE1012` / `STE1084` exit `1`, `STE2085` exit `2`), and fail-closed unmodeled witnesses (e.g., `9999` -> `exit = 2`, `needsR5Registration = true`, `ESCALATE TO Repo Owner`).
+- **Searchable 18-Entry Catalog:** Synced to live `UOR-Foundation/lexlean/model/errors.toml` (`LLL1003` NFC, `LLL1004` unknown atom, `LLC0204` stale production expectation, `LLB6004` exit-3 PDF provider, `LLV7002` exit-1 Lean elaboration, `LLV7010` / `LLV7012` host/authority drift, plus `STE1012`, `STE1084`, `STE2085`). Filter by namespace, exit code, or keyword and inspect `actor_action` + `INVALID:` / `VALID:` parity pairs.
+- **Multi-Module Static `.lex.tex` Pre-Flight Checker:** Switch between `Q8Errors`, `EpistemicGate`, and `SteAuditor` to check `%`/tab counts (`LLL1002`), balanced parentheses, reserved LexLean names (`depth`, `parent`, `via`, `apply`), and `definition{}` / `theorem{}` counts (`STATIC_PREFLIGHT_ONLY`).
 
-### 3. Section 15 Seam Artifacts & CI Export
-Browse, copy, or download the frozen Rev 9 artifact pack cleanly separated across the LexLean Section 15 projection boundary:
-- **Inside §15 Seam:** `spec/src/SteQ8Errors.lex.tex`, `language/uor.ste/ste-first-order-fault.toml` (+ sibling `lexlean/entry/1` definitions)
+### 4. Section 15 Seam Artifacts & CI Export
+Browse, copy, download, or export (`npm run export-pack -- <dir>`) the 23-file UOR-STE2 pack cleanly separated across the LexLean Section 15 projection boundary:
+- **Inside §15 Seam:** Full `model/uor-ste2/` project (`lexlean.toml`, `lexlean.lock`, `language/uor.ste/lexicon.toml` + `entries/*.toml`, `Q8Errors.lex.tex`, `EpistemicGate.lex.tex`, `SteAuditor.lex.tex`)
 - **Outside §15 Seam:** `AGENTS.md`, `VERIFICATION.md`, `.uor-ste/policy.toml`, `FIXTURES.md`
 - **CI Runner:** `.github/workflows/uor_ste2_pilot.yml` (`workflow_dispatch` runner for `smoke` / `sweep` pools)
 
-### 4. Blueprint & Rev 9 Resume Plan
-Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, Steps 1–5 resume roadmap, and frozen design decisions (`DEC-01` through `DEC-13`).
+### 5. Blueprint & Resume Plan
+Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, Steps 1–5 roadmap (with Step 3 checked under `lexlean 0.4.4` and 5/5 fences closed), and locked design decisions (`DEC-01` through `DEC-13`).
 
 ---
 
@@ -189,10 +198,11 @@ Once Lean 4.32.2 and the updated upstream UOR Foundation framework repository ar
 
 ---
 
-## Reference Repositories
+## Reference Repositories & Documentation
 
+- [UOR-Foundation/lexlean](https://github.com/UOR-Foundation/lexlean) (`lexlean 0.4.4`, `language = "1.2"`, `leanprover/lean4:v4.32.2`)
 - [UOR-Foundation/template](https://github.com/UOR-Foundation/template)
 - [UOR-Foundation/prismpm](https://github.com/UOR-Foundation/prismpm)
-- [UOR-Foundation/lexlean](https://github.com/UOR-Foundation/lexlean)
 - [UOR-Foundation/uor-framework](https://github.com/UOR-Foundation/uor-framework)
+- [UOR Reader (Rev. 0.9.0)](https://afflom.github.io/uor-reader/)
 - [afflom/verdant-engine](https://github.com/afflom/verdant-engine)
