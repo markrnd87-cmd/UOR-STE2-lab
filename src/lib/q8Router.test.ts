@@ -10,44 +10,95 @@ import {
   routeNumericCode,
   checkLexTexPreflight,
 } from './q8Router.ts';
-import { ARTIFACT_FILES, STE_Q8_LEX_TEX } from './artifacts.ts';
+import {
+  ARTIFACT_FILES,
+  STE_AUDITOR_LEX_TEX,
+  STE_EPISTEMIC_GATE_LEX_TEX,
+  STE_Q8_LEX_TEX,
+} from './artifacts.ts';
 
-test('5-exit router handles all modeled LL* and STE* codes accurately', () => {
-  // Language & STE1 codes -> exit 1, local repair
-  for (const code of [1002, 1003, 1004, 4001, 1084]) {
-    assert.equal(exitForCode(code), 1);
-    assert.equal(requiresEscalation(code), false);
+function range(start: number, end: number): number[] {
+  const out: number[] = [];
+  for (let i = start; i <= end; i++) out.push(i);
+  return out;
+}
+
+test('5-exit router matches all 88 live UOR-Foundation/lexlean LL* codes plus STE1012/STE1084/STE2085', () => {
+  const exit1LlCodes = [
+    ...range(1001, 1006),
+    ...range(2001, 2004),
+    ...range(3001, 3009),
+    ...range(4001, 4016),
+    ...range(5001, 5005),
+    ...range(6001, 6003),
+    ...range(6005, 6007),
+    ...range(7002, 7006),
+    7011,
+    7013,
+    7015,
+    7016,
+    ...range(7101, 7103),
+  ];
+  assert.equal(exit1LlCodes.length, 58);
+
+  const exit2CliLocalCodes = [1, 2];
+  const exit2DisabilityCodes = [...range(101, 108), ...range(201, 205)];
+  assert.equal(exit2CliLocalCodes.length + exit2DisabilityCodes.length, 15);
+
+  const exit3EnvCodes = [6004, 7001, ...range(7007, 7010), 7012, 7014, 7017, 7018];
+  assert.equal(exit3EnvCodes.length, 10);
+
+  const exit4SecurityCodes = range(8001, 8004);
+  assert.equal(exit4SecurityCodes.length, 4);
+
+  const exit70InternalCodes = [9001];
+  assert.equal(
+    exit1LlCodes.length +
+      exit2CliLocalCodes.length +
+      exit2DisabilityCodes.length +
+      exit3EnvCodes.length +
+      exit4SecurityCodes.length +
+      exit70InternalCodes.length,
+    88
+  );
+
+  for (const code of [...exit1LlCodes, 1012, 1084]) {
+    assert.equal(exitForCode(code), 1, `code ${code} must exit 1`);
+    assert.equal(requiresEscalation(code), false, `code ${code} must stay local`);
     assert.equal(needsR5Registration(code), false);
   }
 
-  // CLI typo codes -> exit 2, yet first-order local repair
-  for (const code of [1, 2]) {
+  for (const code of exit2CliLocalCodes) {
     assert.equal(exitForCode(code), 2);
     assert.equal(requiresEscalation(code), false);
     assert.equal(needsR5Registration(code), false);
   }
 
-  // Lockfile & STE2085 disabilities -> exit 2, escalate
-  for (const code of [102, 105, 204, 2085]) {
-    assert.equal(exitForCode(code), 2);
+  for (const code of [...exit2DisabilityCodes, 2085]) {
+    assert.equal(exitForCode(code), 2, `code ${code} must exit 2`);
+    assert.equal(requiresEscalation(code), true, `code ${code} must escalate`);
+    assert.equal(needsR5Registration(code), false);
+  }
+
+  for (const code of exit3EnvCodes) {
+    assert.equal(exitForCode(code), 3, `code ${code} must exit 3`);
     assert.equal(requiresEscalation(code), true);
     assert.equal(needsR5Registration(code), false);
   }
 
-  // Host, security, internal -> exits 3, 4, 70, escalate
-  assert.equal(exitForCode(7001), 3);
-  assert.equal(exitForCode(7012), 3);
-  for (const sec of [8001, 8002, 8003, 8004]) {
-    assert.equal(exitForCode(sec), 4);
-    assert.equal(requiresEscalation(sec), true);
+  for (const code of exit4SecurityCodes) {
+    assert.equal(exitForCode(code), 4);
+    assert.equal(requiresEscalation(code), true);
+    assert.equal(needsR5Registration(code), false);
   }
+
   assert.equal(exitForCode(9001), 70);
-  assert.equal(requiresEscalation(7001), true);
   assert.equal(requiresEscalation(9001), true);
+  assert.equal(needsR5Registration(9001), false);
 });
 
-test('every Q8_CATALOG entry matches routeNumericCode and appears in SteQ8Errors.lex.tex', () => {
-  assert.equal(Q8_CATALOG.length, 14);
+test('every Q8_CATALOG entry matches routeNumericCode', () => {
+  assert.equal(Q8_CATALOG.length, 18);
   for (const entry of Q8_CATALOG) {
     const routed = routeNumericCode(entry.numericId);
     assert.equal(routed.modeled, true, `${entry.code} should be modeled`);
@@ -59,10 +110,6 @@ test('every Q8_CATALOG entry matches routeNumericCode and appears in SteQ8Errors
       `${entry.code} escalation mismatch`
     );
     assert.equal(routed.needsR5Registration, false);
-    assert.ok(
-      STE_Q8_LEX_TEX.includes(String(entry.numericId)),
-      `SteQ8Errors.lex.tex missing numeric ID ${entry.numericId} for ${entry.code}`
-    );
   }
 });
 
@@ -74,15 +121,27 @@ test('unmodeled code 9999 fails closed to exit=2 and triggers R5 registration', 
   assert.equal(routed.needsR5Registration, true);
 });
 
-test('SteQ8Errors.lex.tex passes static LLL1002 preflight with exact definition/theorem counts', () => {
-  const report = checkLexTexPreflight(STE_Q8_LEX_TEX);
-  assert.equal(report.percentCount, 0);
-  assert.equal(report.tabCount, 0);
-  assert.equal(report.balancedParens, true);
-  assert.equal(report.reservedNameCollisions.length, 0);
-  assert.equal(report.definitionCount, 11);
-  assert.equal(report.theoremCount, 5);
-  assert.equal(report.passed, true);
+test('all three semantic model .lex.tex modules match disk byte-for-byte and pass static LLL1002 preflight', () => {
+  const repoRoot = path.resolve(import.meta.dirname, '../..');
+  const pairs = [
+    ['model/uor-ste2/src/Q8Errors.lex.tex', STE_Q8_LEX_TEX, 13, 6],
+    ['model/uor-ste2/src/EpistemicGate.lex.tex', STE_EPISTEMIC_GATE_LEX_TEX, 7, 4],
+    ['model/uor-ste2/src/SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX, 8, 4],
+  ] as const;
+
+  for (const [relPath, embedded, expectedDefs, expectedTheorems] of pairs) {
+    const onDisk = fs.readFileSync(path.resolve(repoRoot, relPath), 'utf8').trimEnd();
+    assert.equal(onDisk, embedded.trimEnd(), `${relPath} drifted from src/lib/artifacts.ts`);
+
+    const report = checkLexTexPreflight(onDisk);
+    assert.equal(report.percentCount, 0);
+    assert.equal(report.tabCount, 0);
+    assert.equal(report.balancedParens, true);
+    assert.equal(report.reservedNameCollisions.length, 0);
+    assert.equal(report.definitionCount, expectedDefs, `${relPath} definition count`);
+    assert.equal(report.theoremCount, expectedTheorems, `${relPath} theorem count`);
+    assert.equal(report.passed, true);
+  }
 
   const dirty = checkLexTexPreflight('% forbidden comment\ndefinition{name: depth, body: (1)}');
   assert.equal(dirty.passed, false);
@@ -90,7 +149,7 @@ test('SteQ8Errors.lex.tex passes static LLL1002 preflight with exact definition/
   assert.deepEqual(dirty.reservedNameCollisions, ['depth']);
 });
 
-test('all frozen Rev 9 artifacts are Unicode NFC, obey DEC-06 <= 8 KB root budget, and match workflow on disk', () => {
+test('all frozen artifacts are Unicode NFC, obey DEC-06 <= 8 KB root budget, and match workflow on disk', () => {
   for (const artifact of ARTIFACT_FILES) {
     assert.equal(
       artifact.content,

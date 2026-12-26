@@ -1,48 +1,55 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ARTIFACT_FILES, STE_Q8_LEX_TEX } from '../src/lib/artifacts.ts';
+import {
+  ARTIFACT_FILES,
+  STE_AUDITOR_LEX_TEX,
+  STE_EPISTEMIC_GATE_LEX_TEX,
+  STE_Q8_LEX_TEX,
+} from '../src/lib/artifacts.ts';
 import { checkLexTexPreflight } from '../src/lib/q8Router.ts';
 
 const ROOT_BUDGET_BYTES = 8 * 1024; // DEC-06 <= 8 KB root index budget
 
-function splitLexiconEntries(combinedContent: string): Array<{ relPath: string; content: string }> {
-  const entries: Array<{ relPath: string; content: string }> = [];
-  const markerRegex = /^# --- (language\/uor\.ste\/[a-z0-9-]+\.toml) ---$/gm;
-  const matches = Array.from(combinedContent.matchAll(markerRegex));
-
-  for (let i = 0; i < matches.length; i++) {
-    const match = matches[i];
-    const relPath = match[1];
-    const startIdx = (match.index ?? 0) + match[0].length;
-    const endIdx = i + 1 < matches.length ? (matches[i + 1].index ?? combinedContent.length) : combinedContent.length;
-    const body = combinedContent.slice(startIdx, endIdx).trim() + '\n';
-    entries.push({ relPath, content: body });
+function copyTreeRelative(srcDir: string, relBase: string): Array<{ relPath: string; content: string }> {
+  const results: Array<{ relPath: string; content: string }> = [];
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.name === '.lexlean' || entry.name === '.lake') continue;
+    const abs = path.join(srcDir, entry.name);
+    const rel = path.posix.join(relBase, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...copyTreeRelative(abs, rel));
+    } else {
+      results.push({ relPath: rel, content: fs.readFileSync(abs, 'utf8') });
+    }
   }
-
-  return entries;
+  return results;
 }
 
 export function exportSeamPack(outDir: string): { filesWritten: string[] } {
-  const preflight = checkLexTexPreflight(STE_Q8_LEX_TEX);
-  if (!preflight.passed) {
-    throw new Error(`SteQ8Errors.lex.tex failed static LLL1002 preflight: ${JSON.stringify(preflight)}`);
+  for (const [label, src] of [
+    ['Q8Errors.lex.tex', STE_Q8_LEX_TEX],
+    ['EpistemicGate.lex.tex', STE_EPISTEMIC_GATE_LEX_TEX],
+    ['SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX],
+  ] as const) {
+    const preflight = checkLexTexPreflight(src);
+    if (!preflight.passed) {
+      throw new Error(`${label} failed static LLL1002 preflight: ${JSON.stringify(preflight)}`);
+    }
   }
 
   const filesToWrite: Array<{ relPath: string; content: string }> = [];
 
+  // Export the complete lexlean 0.4.4-checked semantic model project tree (model/uor-ste2/)
+  const modelRoot = path.resolve(import.meta.dirname, '..', 'model', 'uor-ste2');
+  filesToWrite.push(...copyTreeRelative(modelRoot, 'model/uor-ste2'));
+
+  // Export outside-§15 governance, policy, fixtures, and CI runner artifacts
   for (const artifact of ARTIFACT_FILES) {
-    if (artifact.id === 'uor_ste_lexicon') {
-      const splitEntries = splitLexiconEntries(artifact.content);
-      if (splitEntries.length === 0) {
-        throw new Error('Failed to extract individual lexlean/entry/1 files from uor_ste_lexicon.');
-      }
-      filesToWrite.push(...splitEntries);
-    } else {
-      filesToWrite.push({
-        relPath: artifact.path,
-        content: artifact.content.endsWith('\n') ? artifact.content : `${artifact.content}\n`,
-      });
-    }
+    if (artifact.seam === 'inside_s15') continue;
+    filesToWrite.push({
+      relPath: artifact.path,
+      content: artifact.content.endsWith('\n') ? artifact.content : `${artifact.content}\n`,
+    });
   }
 
   const filesWritten: string[] = [];
@@ -71,7 +78,7 @@ const isDirectExecution =
 if (isDirectExecution) {
   const targetDir = process.argv[2] ?? path.resolve(process.cwd(), 'dist', 'seam-pack');
   const { filesWritten } = exportSeamPack(targetDir);
-  console.log(`Exported ${filesWritten.length} verified Rev 9 seam-pack files to ${targetDir}:`);
+  console.log(`Exported ${filesWritten.length} verified UOR-STE2 seam-pack files to ${targetDir}:`);
   for (const rel of filesWritten) {
     console.log(`  - ${rel}`);
   }

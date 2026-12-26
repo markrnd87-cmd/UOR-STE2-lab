@@ -1,0 +1,170 @@
+\begin{lexlean}{Q8Errors}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{uor.ste@1.0.0}
+\title{Diagnostic router}
+\begin{semanticmodule}
+inductive{
+  name: HohfeldClass,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: firstOrderFixable, fields: []},
+    {name: secondOrderDisability, fields: []},
+    {name: secondOrderEnvironment, fields: []},
+    {name: secondOrderSecurity, fields: []},
+    {name: compilerInvariantFault, fields: []},
+    {name: unmodeledFailClosed, fields: []}
+  ]
+}
+
+definition{
+  name: inRange,
+  parameters: [code : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: ((low <=? code) && (code <=? high)),
+  executable: true
+}
+
+definition{
+  name: isFirstOrderLanguageCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((inRange code 1001 1006) || ((inRange code 2001 2004) || ((inRange code 3001 3009) || ((inRange code 4001 4016) || ((inRange code 5001 5005) || ((inRange code 6001 6003) || ((inRange code 6005 6007) || ((inRange code 7002 7006) || ((code =? 7011) || ((code =? 7013) || ((code =? 7015) || ((code =? 7016) || ((inRange code 7101 7103) || ((code =? 1012) || (code =? 1084))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: isCliTypoCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (inRange code 1 2),
+  executable: true
+}
+
+definition{
+  name: isFirstOrderCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((isFirstOrderLanguageCode code) || (isCliTypoCode code)),
+  executable: true
+}
+
+definition{
+  name: isSecondOrderDisabilityCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((inRange code 101 108) || ((inRange code 201 205) || (code =? 2085))),
+  executable: true
+}
+
+definition{
+  name: isEnvironmentCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((code =? 6004) || ((code =? 7001) || ((inRange code 7007 7010) || ((code =? 7012) || ((code =? 7014) || (inRange code 7017 7018)))))),
+  executable: true
+}
+
+definition{
+  name: isSecurityLimitCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (inRange code 8001 8004),
+  executable: true
+}
+
+definition{
+  name: isInternalFaultCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (code =? 9001),
+  executable: true
+}
+
+definition{
+  name: isModeledCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((isFirstOrderCode code) || ((isSecondOrderDisabilityCode code) || ((isEnvironmentCode code) || ((isSecurityLimitCode code) || (isInternalFaultCode code))))),
+  executable: true
+}
+
+definition{
+  name: exitForCode,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if (isCliTypoCode code) then 2 else (if (isFirstOrderLanguageCode code) then 1 else (if (isEnvironmentCode code) then 3 else (if (isSecurityLimitCode code) then 4 else (if (isInternalFaultCode code) then 70 else 2))))),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+
+definition{
+  name: requiresEscalation,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (not (isFirstOrderCode code)),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+
+definition{
+  name: needsR5Registration,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (not (isModeledCode code)),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+
+definition{
+  name: classifyCode,
+  parameters: [code : Nat],
+  result: HohfeldClass,
+  body: (if (isFirstOrderCode code) then (ctor HohfeldClass.firstOrderFixable) else (if (isSecondOrderDisabilityCode code) then (ctor HohfeldClass.secondOrderDisability) else (if (isEnvironmentCode code) then (ctor HohfeldClass.secondOrderEnvironment) else (if (isSecurityLimitCode code) then (ctor HohfeldClass.secondOrderSecurity) else (if (isInternalFaultCode code) then (ctor HohfeldClass.compilerInvariantFault) else (ctor HohfeldClass.unmodeledFailClosed)))))),
+  executable: true
+}
+
+theorem{
+  name: language_and_ste1_codes_exit_1_local,
+  parameters: [],
+  statement: (((((exitForCode 1002) =? 1) && ((exitForCode 1003) =? 1)) && (((exitForCode 1004) =? 1) && (((exitForCode 4001) =? 1) && (((exitForCode 7002) =? 1) && ((exitForCode 1084) =? 1))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: cli_typo_exits_2_yet_stays_local,
+  parameters: [],
+  statement: ((((exitForCode 1) =? 2) && (((exitForCode 2) =? 2) && ((not (requiresEscalation 1)) && (isModeledCode 1)))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: lockfile_and_ste2_disabilities_exit_2_escalate,
+  parameters: [],
+  statement: (((((exitForCode 102) =? 2) && ((exitForCode 105) =? 2)) && (((exitForCode 204) =? 2) && (((exitForCode 2085) =? 2) && ((requiresEscalation 102) && (requiresEscalation 2085))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: environment_codes_including_llb6004_exit_3_escalate,
+  parameters: [],
+  statement: (((((exitForCode 6004) =? 3) && ((exitForCode 7001) =? 3)) && (((exitForCode 7010) =? 3) && (((exitForCode 7012) =? 3) && ((requiresEscalation 6004) && (requiresEscalation 7001))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: security_and_internal_exits_4_and_70_escalate,
+  parameters: [],
+  statement: ((((exitForCode 8001) =? 4) && (((exitForCode 8004) =? 4) && (((exitForCode 9001) =? 70) && ((requiresEscalation 8001) && (requiresEscalation 9001))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: unmodeled_code_9999_witness_fails_closed,
+  parameters: [],
+  statement: (((needsR5Registration 9999) && (((exitForCode 9999) =? 2) && (requiresEscalation 9999))) = true),
+  proof: reflexivity{}
+}
+\end{semanticmodule}
+\end{lexlean}

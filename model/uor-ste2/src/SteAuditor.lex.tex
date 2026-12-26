@@ -1,0 +1,106 @@
+\begin{lexlean}{SteAuditor}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{uor.ste@1.0.0}
+\importmodule{EpistemicGate}
+\importmodule{Q8Errors}
+\title{Governance auditor}
+\begin{semanticmodule}
+definition{
+  name: matchAt,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat],
+  result: Bool,
+  body: (match (prim slice subject position (prim length needle : Nat) : (Option Bytes))
+    | Option.some window => (prim equal window needle : Bool)
+    | Option.none => false),
+  executable: true
+}
+
+definition{
+  name: containsBytes,
+  parameters: [subject : Bytes, needle : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length subject : Nat); (let size : Nat := (prim length needle : Nat); (if (total <? size) then false else (let position : Nat := (first (prim iterate_until (fun [needle, size, subject, total] (position : Nat) => (if (matchAt subject needle position) then (ctor Option.none [Nat]) else (if ((position + size) <? total) then (ctor Option.some [Nat] (position + 1)) else (ctor Option.none [Nat])))) (total + 1) 0 : (Nat * Bool))); (matchAt subject needle position))))),
+  executable: true
+}
+
+definition{
+  name: hasForbiddenLexTexChar,
+  parameters: [source : Bytes],
+  result: Bool,
+  body: ((containsBytes source 0x25) || (containsBytes source 0x09)),
+  executable: true
+}
+
+definition{
+  name: hasEpistemicClaimTerm,
+  parameters: [prose : Bytes],
+  result: Bool,
+  body: ((containsBytes prose 0x7665726966696564) || ((containsBytes prose 0x70726f76656e) || ((containsBytes prose 0x636f6e666f726d73) || ((containsBytes prose 0x636f6d706c657465) || (containsBytes prose 0x657865637574696f6e2072656365697074))))),
+  executable: true
+}
+
+definition{
+  name: hasBannedSoftModal,
+  parameters: [prose : Bytes],
+  result: Bool,
+  body: ((containsBytes prose 0x73686f756c64) || ((containsBytes prose 0x6d69676874) || (containsBytes prose 0x636f756c64))),
+  executable: true
+}
+
+definition{
+  name: auditLexTexPreflightCode,
+  parameters: [source : Bytes],
+  result: Nat,
+  body: (if (hasForbiddenLexTexChar source) then 1002 else 0),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+definition{
+  name: auditProseCode,
+  parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
+  result: Nat,
+  body: (let epistemicBlocked : Bool := ((hasEpistemicClaimTerm prose) && (not (EpistemicGate::canEmitHighStakesClaim level))); (if epistemicBlocked then 1084 else (if (hasBannedSoftModal prose) then 1012 else 0))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+definition{
+  name: auditProseExitCode,
+  parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
+  result: Nat,
+  body: (let code : Nat := (auditProseCode prose level); (if (code =? 0) then 0 else (Q8Errors::exitForCode code))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+theorem{
+  name: unattested_verified_prose_triggers_ste1084_exit_1,
+  parameters: [],
+  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1084) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1)) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: attested_verified_prose_passes_epistemic_gate,
+  parameters: [],
+  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0)) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: measured_clean_prose_passes_auditor,
+  parameters: [],
+  statement: (((auditProseCode 0x6d65617375726564 (ctor EpistemicGate::ClaimLevel.measured)) =? 0) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: percent_comment_triggers_lll1002,
+  parameters: [],
+  statement: ((((auditLexTexPreflightCode 0x25) =? 1002) && ((auditLexTexPreflightCode 0x6d65617375726564) =? 0)) = true),
+  proof: reflexivity{}
+}
+\end{semanticmodule}
+\end{lexlean}

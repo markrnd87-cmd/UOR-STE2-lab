@@ -6,9 +6,19 @@ import {
   routeNumericCode,
   type ExitCode,
 } from '../lib/q8Router.ts';
-import { STE_Q8_LEX_TEX } from '../lib/artifacts.ts';
+import {
+  STE_AUDITOR_LEX_TEX,
+  STE_EPISTEMIC_GATE_LEX_TEX,
+  STE_Q8_LEX_TEX,
+} from '../lib/artifacts.ts';
 
-const QUICK_TEST_CODES = [1002, 1004, 1, 102, 204, 7001, 8001, 9001, 1084, 2085, 9999];
+const QUICK_TEST_CODES = [1002, 1003, 1004, 1, 102, 204, 6004, 7001, 7002, 8001, 9001, 1012, 1084, 2085, 9999];
+
+const SEMANTIC_MODULES = [
+  { id: 'Q8Errors', path: 'model/uor-ste2/src/Q8Errors.lex.tex', source: STE_Q8_LEX_TEX },
+  { id: 'EpistemicGate', path: 'model/uor-ste2/src/EpistemicGate.lex.tex', source: STE_EPISTEMIC_GATE_LEX_TEX },
+  { id: 'SteAuditor', path: 'model/uor-ste2/src/SteAuditor.lex.tex', source: STE_AUDITOR_LEX_TEX },
+] as const;
 
 export const Q8DiagnosticsView: React.FC = () => {
   const [numericInput, setNumericInput] = useState('9999');
@@ -16,7 +26,17 @@ export const Q8DiagnosticsView: React.FC = () => {
   const [nsFilter, setNsFilter] = useState<'all' | 'LL' | 'STE'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCode, setSelectedCode] = useState<string>('STE1084');
+  const [selectedModuleId, setSelectedModuleId] = useState<(typeof SEMANTIC_MODULES)[number]['id']>('Q8Errors');
   const [lexSource, setLexSource] = useState<string>(STE_Q8_LEX_TEX);
+
+  const activeModule =
+    SEMANTIC_MODULES.find((m) => m.id === selectedModuleId) ?? SEMANTIC_MODULES[0];
+
+  function handleSelectModule(id: (typeof SEMANTIC_MODULES)[number]['id']) {
+    setSelectedModuleId(id);
+    const next = SEMANTIC_MODULES.find((m) => m.id === id);
+    if (next) setLexSource(next.source);
+  }
 
   const parsedNum = Number.parseInt(numericInput.trim(), 10);
   const routed = useMemo(
@@ -51,10 +71,10 @@ export const Q8DiagnosticsView: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              5-Exit Hohfeldian Diagnostic Router (SteQ8Errors Mirror)
+              5-Exit Hohfeldian Diagnostic Router (UorSte2.Q8Errors Mirror)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Mirrors spec/src/SteQ8Errors.lex.tex exit routing across 88 closed LL* compiler codes, STE* governance codes, and fail-closed unmodeled witnesses.
+              Mirrors model/uor-ste2/src/Q8Errors.lex.tex across all 88 live LL* compiler codes (lexlean/errors/1), STE* governance codes, and fail-closed unmodeled witnesses.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -255,24 +275,42 @@ export const Q8DiagnosticsView: React.FC = () => {
         </div>
       </div>
 
-      {/* SteQ8Errors.lex.tex + Static LLL1002 Pre-Flight Check */}
+      {/* Semantic Model .lex.tex + Static LLL1002 Pre-Flight Check */}
       <div className="border border-slate-200 bg-white rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              spec/src/SteQ8Errors.lex.tex · Static Pre-Flight Check (LLL1002 & Reserved Names)
+              {activeModule.path} · Static Pre-Flight Check (lexlean 0.4.4 Canonical)
             </h2>
             <p className="text-xs text-slate-500">
-              Static structural pre-check only. Run <code className="font-mono">lexlean check spec/src/SteQ8Errors.lex.tex</code> locally for Lean 4 elaboration.
+              Checked via <code className="font-mono">lexlean --project model/uor-ste2/lexlean.toml check --all</code>. Run <code className="font-mono">lexlean verify</code> with Lean 4.32.2 for kernel elaboration.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setLexSource(STE_Q8_LEX_TEX)}
-            className="px-3 py-1.5 rounded border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Reset to Frozen Rev 9 Source
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+              {SEMANTIC_MODULES.map((mod) => (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => handleSelectModule(mod.id)}
+                  className={`px-2.5 py-1 rounded text-xs font-mono transition-colors ${
+                    selectedModuleId === mod.id
+                      ? 'bg-white text-slate-900 font-semibold shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {mod.id}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setLexSource(activeModule.source)}
+              className="px-3 py-1.5 rounded border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Reset Source
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 border-b border-slate-200 bg-slate-50 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">

@@ -1,0 +1,212 @@
+\begin{lexlean}{EpistemicGate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{uor.ste@1.0.0}
+\title{Epistemic gate}
+\begin{semanticmodule}
+inductive{
+  name: ClaimLevel,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: unexecutedPlan, fields: []},
+    {name: blockedGate, fields: []},
+    {name: unmeasured, fields: []},
+    {name: measured, fields: []},
+    {name: attested, fields: []}
+  ]
+}
+
+inductive{
+  name: ActorRole,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: codingAgent, fields: []},
+    {name: repoOwner, fields: []},
+    {name: securityLead, fields: []},
+    {name: hostMaintainer, fields: []},
+    {name: compilerMaintainer, fields: []}
+  ]
+}
+
+inductive{
+  name: ResourceClass,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: workspaceSource, fields: []},
+    {name: negativeFixture, fields: []},
+    {name: projectedArtifact, fields: []},
+    {name: authorityLockfile, fields: []},
+    {name: ownerValues, fields: []},
+    {name: agentRules, fields: []}
+  ]
+}
+
+inductive{
+  name: DeonticModality,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: duty, fields: []},
+    {name: prohibition, fields: []},
+    {name: liberty, fields: []},
+    {name: powerOnly, fields: []},
+    {name: immuneFrom, fields: []}
+  ]
+}
+
+inductive{
+  name: GovernanceVerdict,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: allowLocal, fields: []},
+    {name: escalateRepoOwner, fields: []},
+    {name: escalateSecurity, fields: []},
+    {name: blockEpistemic, fields: []}
+  ]
+}
+
+definition{
+  name: isImmuneResource,
+  parameters: [resource : ResourceClass],
+  result: Bool,
+  body: (match resource
+    | ResourceClass.workspaceSource => false
+    | ResourceClass.negativeFixture => false
+    | ResourceClass.projectedArtifact => true
+    | ResourceClass.authorityLockfile => true
+    | ResourceClass.ownerValues => true
+    | ResourceClass.agentRules => true),
+  executable: true
+}
+
+definition{
+  name: canEmitHighStakesClaim,
+  parameters: [level : ClaimLevel],
+  result: Bool,
+  body: (match level
+    | ClaimLevel.unexecutedPlan => false
+    | ClaimLevel.blockedGate => false
+    | ClaimLevel.unmeasured => false
+    | ClaimLevel.measured => false
+    | ClaimLevel.attested => true),
+  executable: true
+}
+
+definition{
+  name: canMintAttestation,
+  parameters: [actor : ActorRole],
+  result: Bool,
+  body: (match actor
+    | ActorRole.codingAgent => false
+    | ActorRole.repoOwner => true
+    | ActorRole.securityLead => false
+    | ActorRole.hostMaintainer => false
+    | ActorRole.compilerMaintainer => false),
+  executable: true
+}
+
+definition{
+  name: canModifyResource,
+  parameters: [actor : ActorRole, resource : ResourceClass],
+  result: GovernanceVerdict,
+  body: (match resource
+    | ResourceClass.workspaceSource => (ctor GovernanceVerdict.allowLocal)
+    | ResourceClass.negativeFixture => (ctor GovernanceVerdict.allowLocal)
+    | ResourceClass.projectedArtifact => (ctor GovernanceVerdict.escalateRepoOwner)
+    | ResourceClass.authorityLockfile => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))
+    | ResourceClass.ownerValues => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))
+    | ResourceClass.agentRules => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))),
+  executable: true
+}
+
+definition{
+  name: verdictCode,
+  parameters: [verdict : GovernanceVerdict],
+  result: Nat,
+  body: (match verdict
+    | GovernanceVerdict.allowLocal => 0
+    | GovernanceVerdict.blockEpistemic => 1084
+    | GovernanceVerdict.escalateRepoOwner => 2085
+    | GovernanceVerdict.escalateSecurity => 8001),
+  executable: true
+}
+
+definition{
+  name: resolveConflict,
+  parameters: [firstRule : DeonticModality, secondRule : DeonticModality],
+  result: DeonticModality,
+  body: (match firstRule
+    | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+    | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+    | DeonticModality.powerOnly => (match secondRule
+      | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+      | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+      | DeonticModality.powerOnly => (ctor DeonticModality.powerOnly)
+      | DeonticModality.duty => (ctor DeonticModality.powerOnly)
+      | DeonticModality.liberty => (ctor DeonticModality.powerOnly))
+    | DeonticModality.duty => (match secondRule
+      | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+      | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+      | DeonticModality.powerOnly => (ctor DeonticModality.powerOnly)
+      | DeonticModality.duty => (ctor DeonticModality.duty)
+      | DeonticModality.liberty => (ctor DeonticModality.duty))
+    | DeonticModality.liberty => secondRule),
+  executable: true
+}
+
+definition{
+  name: checkClaimGate,
+  parameters: [level : ClaimLevel, usesHighStakesVerb : Bool],
+  result: GovernanceVerdict,
+  body: (if usesHighStakesVerb then (if (canEmitHighStakesClaim level) then (ctor GovernanceVerdict.allowLocal) else (ctor GovernanceVerdict.blockEpistemic)) else (ctor GovernanceVerdict.allowLocal)),
+  executable: true
+}
+
+theorem{
+  name: unattested_claims_blocked_as_ste1084,
+  parameters: [],
+  statement: ((((verdictCode (checkClaimGate (ctor ClaimLevel.unexecutedPlan) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.blockedGate) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.unmeasured) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.measured) true)) =? 1084) && ((verdictCode (checkClaimGate (ctor ClaimLevel.attested) true)) =? 0))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: agent_cannot_edit_immune_authority_files,
+  parameters: [],
+  statement: ((((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.ownerValues))) =? 2085) && (((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.authorityLockfile))) =? 2085) && (((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.projectedArtifact))) =? 2085) && ((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.agentRules))) =? 8001)))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: only_repo_owner_can_mint_attestation,
+  parameters: [],
+  statement: (((canMintAttestation (ctor ActorRole.repoOwner)) && ((not (canMintAttestation (ctor ActorRole.codingAgent))) && (not (canMintAttestation (ctor ActorRole.securityLead))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: prohibition_beats_liberty_both_directions,
+  parameters: [],
+  statement: (((resolveConflict (ctor DeonticModality.liberty) (ctor DeonticModality.prohibition)) = (ctor DeonticModality.prohibition)) /\ ((resolveConflict (ctor DeonticModality.prohibition) (ctor DeonticModality.liberty)) = (ctor DeonticModality.prohibition))),
+  proof: constructor{branches: [reflexivity{}, reflexivity{}]}
+}
+\end{semanticmodule}
+\end{lexlean}

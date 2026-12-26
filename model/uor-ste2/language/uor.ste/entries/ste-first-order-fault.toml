@@ -1,0 +1,16 @@
+spec = "lexlean/entry/1"
+id = "ste-first-order-fault"
+category = "label-word"
+surface_arity = 0
+frame = "atom"
+
+[denotation]
+kind = "defined"
+value = "(const lexlean.std.nat::nat)"
+
+[[form]]
+id = "ste-first-order-fault"
+channel = "text"
+surface = "first-order fault"
+canonical_source = true
+features = ["lower-case", "singular"]

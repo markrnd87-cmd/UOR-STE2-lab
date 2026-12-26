@@ -9,152 +9,598 @@ export interface ArtifactFile {
   content: string;
 }
 
-export const STE_Q8_LEX_TEX = `\\begin{lexlean}{SteQ8Errors}
+// Canonical LexLean 1.2 semantic modules (checked & canonical under lexlean 0.4.4,
+// mirror of model/uor-ste2/src/{Q8Errors,EpistemicGate,SteAuditor}.lex.tex).
+export const STE_Q8_LEX_TEX = `\\begin{lexlean}{Q8Errors}
 \\useglossary{lexlean.std.bool@1.2.0}
 \\useglossary{lexlean.std.nat@1.2.0}
-\\title{UOR-STE2 v2.0 5-Exit Hohfeldian Diagnostic Router}
+\\useglossary{uor.ste@1.0.0}
+\\title{Diagnostic router}
 \\begin{semanticmodule}
+inductive{
+  name: HohfeldClass,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: firstOrderFixable, fields: []},
+    {name: secondOrderDisability, fields: []},
+    {name: secondOrderEnvironment, fields: []},
+    {name: secondOrderSecurity, fields: []},
+    {name: compilerInvariantFault, fields: []},
+    {name: unmodeledFailClosed, fields: []}
+  ]
+}
 
 definition{
-  name: is_first_order_language_code,
-  parameters: [code : Nat],
+  name: inRange,
+  parameters: [code : Nat, low : Nat, high : Nat],
   result: Bool,
-  body: (if (code =? 1002) then true else (if (code =? 1003) then true else (if (code =? 1004) then true else (if (code =? 4001) then true else (if (code =? 1084) then true else false))))),
+  body: ((low <=? code) && (code <=? high)),
   executable: true
 }
 
 definition{
-  name: is_cli_typo_code,
+  name: isFirstOrderLanguageCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (code =? 1) then true else (if (code =? 2) then true else false)),
+  body: ((inRange code 1001 1006) || ((inRange code 2001 2004) || ((inRange code 3001 3009) || ((inRange code 4001 4016) || ((inRange code 5001 5005) || ((inRange code 6001 6003) || ((inRange code 6005 6007) || ((inRange code 7002 7006) || ((code =? 7011) || ((code =? 7013) || ((code =? 7015) || ((code =? 7016) || ((inRange code 7101 7103) || ((code =? 1012) || (code =? 1084))))))))))))))),
   executable: true
 }
 
 definition{
-  name: is_first_order_code,
+  name: isCliTypoCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (is_first_order_language_code code) then true else (is_cli_typo_code code)),
+  body: (inRange code 1 2),
   executable: true
 }
 
 definition{
-  name: is_second_order_disability_code,
+  name: isFirstOrderCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (code =? 102) then true else (if (code =? 105) then true else (if (code =? 204) then true else (if (code =? 2085) then true else false)))),
+  body: ((isFirstOrderLanguageCode code) || (isCliTypoCode code)),
   executable: true
 }
 
 definition{
-  name: is_environment_code,
+  name: isSecondOrderDisabilityCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (code =? 7001) then true else (if (code =? 7012) then true else false)),
+  body: ((inRange code 101 108) || ((inRange code 201 205) || (code =? 2085))),
   executable: true
 }
 
 definition{
-  name: is_security_limit_code,
+  name: isEnvironmentCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (code =? 8001) then true else (if (code =? 8002) then true else (if (code =? 8003) then true else (if (code =? 8004) then true else false)))),
+  body: ((code =? 6004) || ((code =? 7001) || ((inRange code 7007 7010) || ((code =? 7012) || ((code =? 7014) || (inRange code 7017 7018)))))),
   executable: true
 }
 
 definition{
-  name: is_internal_fault_code,
+  name: isSecurityLimitCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (code =? 9001) then true else false),
+  body: (inRange code 8001 8004),
   executable: true
 }
 
 definition{
-  name: is_modeled_code,
+  name: isInternalFaultCode,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (is_first_order_code code) then true else (if (is_second_order_disability_code code) then true else (if (is_environment_code code) then true else (if (is_security_limit_code code) then true else (is_internal_fault_code code))))),
+  body: (code =? 9001),
   executable: true
 }
 
 definition{
-  name: exit_for_code,
+  name: isModeledCode,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((isFirstOrderCode code) || ((isSecondOrderDisabilityCode code) || ((isEnvironmentCode code) || ((isSecurityLimitCode code) || (isInternalFaultCode code))))),
+  executable: true
+}
+
+definition{
+  name: exitForCode,
   parameters: [code : Nat],
   result: Nat,
-  body: (if (is_cli_typo_code code) then 2 else (if (is_first_order_language_code code) then 1 else (if (is_environment_code code) then 3 else (if (is_security_limit_code code) then 4 else (if (is_internal_fault_code code) then 70 else 2))))),
-  executable: true
+  body: (if (isCliTypoCode code) then 2 else (if (isFirstOrderLanguageCode code) then 1 else (if (isEnvironmentCode code) then 3 else (if (isSecurityLimitCode code) then 4 else (if (isInternalFaultCode code) then 70 else 2))))),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
 }
 
 definition{
-  name: requires_escalation,
+  name: requiresEscalation,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (is_first_order_code code) then false else true),
-  executable: true
+  body: (not (isFirstOrderCode code)),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
 }
 
 definition{
-  name: needs_r5_registration,
+  name: needsR5Registration,
   parameters: [code : Nat],
   result: Bool,
-  body: (if (is_modeled_code code) then false else true),
+  body: (not (isModeledCode code)),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+
+definition{
+  name: classifyCode,
+  parameters: [code : Nat],
+  result: HohfeldClass,
+  body: (if (isFirstOrderCode code) then (ctor HohfeldClass.firstOrderFixable) else (if (isSecondOrderDisabilityCode code) then (ctor HohfeldClass.secondOrderDisability) else (if (isEnvironmentCode code) then (ctor HohfeldClass.secondOrderEnvironment) else (if (isSecurityLimitCode code) then (ctor HohfeldClass.secondOrderSecurity) else (if (isInternalFaultCode code) then (ctor HohfeldClass.compilerInvariantFault) else (ctor HohfeldClass.unmodeledFailClosed)))))),
   executable: true
 }
 
 theorem{
   name: language_and_ste1_codes_exit_1_local,
   parameters: [],
-  statement: (((((exit_for_code 1002) =? 1) && ((exit_for_code 1003) =? 1)) && (((exit_for_code 1004) =? 1) && (((exit_for_code 4001) =? 1) && ((exit_for_code 1084) =? 1)))) = true),
-  proof: decide{},
-  axioms: []
+  statement: (((((exitForCode 1002) =? 1) && ((exitForCode 1003) =? 1)) && (((exitForCode 1004) =? 1) && (((exitForCode 4001) =? 1) && (((exitForCode 7002) =? 1) && ((exitForCode 1084) =? 1))))) = true),
+  proof: reflexivity{}
 }
 
 theorem{
   name: cli_typo_exits_2_yet_stays_local,
   parameters: [],
-  statement: ((((exit_for_code 1) =? 2) && ((if (requires_escalation 1) then false else true) && (is_modeled_code 1))) = true),
-  proof: decide{},
-  axioms: []
+  statement: ((((exitForCode 1) =? 2) && (((exitForCode 2) =? 2) && ((not (requiresEscalation 1)) && (isModeledCode 1)))) = true),
+  proof: reflexivity{}
 }
 
 theorem{
   name: lockfile_and_ste2_disabilities_exit_2_escalate,
   parameters: [],
-  statement: (((((exit_for_code 102) =? 2) && ((exit_for_code 105) =? 2)) && (((exit_for_code 204) =? 2) && (((exit_for_code 2085) =? 2) && ((requires_escalation 102) && (requires_escalation 2085))))) = true),
-  proof: decide{},
-  axioms: []
+  statement: (((((exitForCode 102) =? 2) && ((exitForCode 105) =? 2)) && (((exitForCode 204) =? 2) && (((exitForCode 2085) =? 2) && ((requiresEscalation 102) && (requiresEscalation 2085))))) = true),
+  proof: reflexivity{}
 }
 
 theorem{
-  name: host_security_internal_exits_3_4_70_escalate,
+  name: environment_codes_including_llb6004_exit_3_escalate,
   parameters: [],
-  statement: (((((exit_for_code 7001) =? 3) && ((exit_for_code 7012) =? 3)) && (((exit_for_code 8001) =? 4) && (((exit_for_code 9001) =? 70) && ((requires_escalation 7001) && ((requires_escalation 8001) && (requires_escalation 9001)))))) = true),
-  proof: decide{},
-  axioms: []
+  statement: (((((exitForCode 6004) =? 3) && ((exitForCode 7001) =? 3)) && (((exitForCode 7010) =? 3) && (((exitForCode 7012) =? 3) && ((requiresEscalation 6004) && (requiresEscalation 7001))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: security_and_internal_exits_4_and_70_escalate,
+  parameters: [],
+  statement: ((((exitForCode 8001) =? 4) && (((exitForCode 8004) =? 4) && (((exitForCode 9001) =? 70) && ((requiresEscalation 8001) && (requiresEscalation 9001))))) = true),
+  proof: reflexivity{}
 }
 
 theorem{
   name: unmodeled_code_9999_witness_fails_closed,
   parameters: [],
-  statement: (((needs_r5_registration 9999) && (((exit_for_code 9999) =? 2) && (requires_escalation 9999))) = true),
-  proof: decide{},
-  axioms: []
+  statement: (((needsR5Registration 9999) && (((exitForCode 9999) =? 2) && (requiresEscalation 9999))) = true),
+  proof: reflexivity{}
+}
+\\end{semanticmodule}
+\\end{lexlean}`;
+
+export const STE_EPISTEMIC_GATE_LEX_TEX = `\\begin{lexlean}{EpistemicGate}
+\\useglossary{lexlean.std.bool@1.2.0}
+\\useglossary{lexlean.std.nat@1.2.0}
+\\useglossary{uor.ste@1.0.0}
+\\title{Epistemic gate}
+\\begin{semanticmodule}
+inductive{
+  name: ClaimLevel,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: unexecutedPlan, fields: []},
+    {name: blockedGate, fields: []},
+    {name: unmeasured, fields: []},
+    {name: measured, fields: []},
+    {name: attested, fields: []}
+  ]
 }
 
+inductive{
+  name: ActorRole,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: codingAgent, fields: []},
+    {name: repoOwner, fields: []},
+    {name: securityLead, fields: []},
+    {name: hostMaintainer, fields: []},
+    {name: compilerMaintainer, fields: []}
+  ]
+}
+
+inductive{
+  name: ResourceClass,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: workspaceSource, fields: []},
+    {name: negativeFixture, fields: []},
+    {name: projectedArtifact, fields: []},
+    {name: authorityLockfile, fields: []},
+    {name: ownerValues, fields: []},
+    {name: agentRules, fields: []}
+  ]
+}
+
+inductive{
+  name: DeonticModality,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: duty, fields: []},
+    {name: prohibition, fields: []},
+    {name: liberty, fields: []},
+    {name: powerOnly, fields: []},
+    {name: immuneFrom, fields: []}
+  ]
+}
+
+inductive{
+  name: GovernanceVerdict,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: allowLocal, fields: []},
+    {name: escalateRepoOwner, fields: []},
+    {name: escalateSecurity, fields: []},
+    {name: blockEpistemic, fields: []}
+  ]
+}
+
+definition{
+  name: isImmuneResource,
+  parameters: [resource : ResourceClass],
+  result: Bool,
+  body: (match resource
+    | ResourceClass.workspaceSource => false
+    | ResourceClass.negativeFixture => false
+    | ResourceClass.projectedArtifact => true
+    | ResourceClass.authorityLockfile => true
+    | ResourceClass.ownerValues => true
+    | ResourceClass.agentRules => true),
+  executable: true
+}
+
+definition{
+  name: canEmitHighStakesClaim,
+  parameters: [level : ClaimLevel],
+  result: Bool,
+  body: (match level
+    | ClaimLevel.unexecutedPlan => false
+    | ClaimLevel.blockedGate => false
+    | ClaimLevel.unmeasured => false
+    | ClaimLevel.measured => false
+    | ClaimLevel.attested => true),
+  executable: true
+}
+
+definition{
+  name: canMintAttestation,
+  parameters: [actor : ActorRole],
+  result: Bool,
+  body: (match actor
+    | ActorRole.codingAgent => false
+    | ActorRole.repoOwner => true
+    | ActorRole.securityLead => false
+    | ActorRole.hostMaintainer => false
+    | ActorRole.compilerMaintainer => false),
+  executable: true
+}
+
+definition{
+  name: canModifyResource,
+  parameters: [actor : ActorRole, resource : ResourceClass],
+  result: GovernanceVerdict,
+  body: (match resource
+    | ResourceClass.workspaceSource => (ctor GovernanceVerdict.allowLocal)
+    | ResourceClass.negativeFixture => (ctor GovernanceVerdict.allowLocal)
+    | ResourceClass.projectedArtifact => (ctor GovernanceVerdict.escalateRepoOwner)
+    | ResourceClass.authorityLockfile => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))
+    | ResourceClass.ownerValues => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))
+    | ResourceClass.agentRules => (match actor
+      | ActorRole.repoOwner => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.securityLead => (ctor GovernanceVerdict.allowLocal)
+      | ActorRole.codingAgent => (ctor GovernanceVerdict.escalateSecurity)
+      | ActorRole.hostMaintainer => (ctor GovernanceVerdict.escalateRepoOwner)
+      | ActorRole.compilerMaintainer => (ctor GovernanceVerdict.escalateRepoOwner))),
+  executable: true
+}
+
+definition{
+  name: verdictCode,
+  parameters: [verdict : GovernanceVerdict],
+  result: Nat,
+  body: (match verdict
+    | GovernanceVerdict.allowLocal => 0
+    | GovernanceVerdict.blockEpistemic => 1084
+    | GovernanceVerdict.escalateRepoOwner => 2085
+    | GovernanceVerdict.escalateSecurity => 8001),
+  executable: true
+}
+
+definition{
+  name: resolveConflict,
+  parameters: [firstRule : DeonticModality, secondRule : DeonticModality],
+  result: DeonticModality,
+  body: (match firstRule
+    | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+    | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+    | DeonticModality.powerOnly => (match secondRule
+      | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+      | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+      | DeonticModality.powerOnly => (ctor DeonticModality.powerOnly)
+      | DeonticModality.duty => (ctor DeonticModality.powerOnly)
+      | DeonticModality.liberty => (ctor DeonticModality.powerOnly))
+    | DeonticModality.duty => (match secondRule
+      | DeonticModality.prohibition => (ctor DeonticModality.prohibition)
+      | DeonticModality.immuneFrom => (ctor DeonticModality.immuneFrom)
+      | DeonticModality.powerOnly => (ctor DeonticModality.powerOnly)
+      | DeonticModality.duty => (ctor DeonticModality.duty)
+      | DeonticModality.liberty => (ctor DeonticModality.duty))
+    | DeonticModality.liberty => secondRule),
+  executable: true
+}
+
+definition{
+  name: checkClaimGate,
+  parameters: [level : ClaimLevel, usesHighStakesVerb : Bool],
+  result: GovernanceVerdict,
+  body: (if usesHighStakesVerb then (if (canEmitHighStakesClaim level) then (ctor GovernanceVerdict.allowLocal) else (ctor GovernanceVerdict.blockEpistemic)) else (ctor GovernanceVerdict.allowLocal)),
+  executable: true
+}
+
+theorem{
+  name: unattested_claims_blocked_as_ste1084,
+  parameters: [],
+  statement: ((((verdictCode (checkClaimGate (ctor ClaimLevel.unexecutedPlan) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.blockedGate) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.unmeasured) true)) =? 1084) && (((verdictCode (checkClaimGate (ctor ClaimLevel.measured) true)) =? 1084) && ((verdictCode (checkClaimGate (ctor ClaimLevel.attested) true)) =? 0))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: agent_cannot_edit_immune_authority_files,
+  parameters: [],
+  statement: ((((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.ownerValues))) =? 2085) && (((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.authorityLockfile))) =? 2085) && (((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.projectedArtifact))) =? 2085) && ((verdictCode (canModifyResource (ctor ActorRole.codingAgent) (ctor ResourceClass.agentRules))) =? 8001)))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: only_repo_owner_can_mint_attestation,
+  parameters: [],
+  statement: (((canMintAttestation (ctor ActorRole.repoOwner)) && ((not (canMintAttestation (ctor ActorRole.codingAgent))) && (not (canMintAttestation (ctor ActorRole.securityLead))))) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: prohibition_beats_liberty_both_directions,
+  parameters: [],
+  statement: (((resolveConflict (ctor DeonticModality.liberty) (ctor DeonticModality.prohibition)) = (ctor DeonticModality.prohibition)) /\\ ((resolveConflict (ctor DeonticModality.prohibition) (ctor DeonticModality.liberty)) = (ctor DeonticModality.prohibition))),
+  proof: constructor{branches: [reflexivity{}, reflexivity{}]}
+}
+\\end{semanticmodule}
+\\end{lexlean}`;
+
+export const STE_AUDITOR_LEX_TEX = `\\begin{lexlean}{SteAuditor}
+\\useglossary{lexlean.std.bool@1.2.0}
+\\useglossary{lexlean.std.nat@1.2.0}
+\\useglossary{uor.ste@1.0.0}
+\\importmodule{EpistemicGate}
+\\importmodule{Q8Errors}
+\\title{Governance auditor}
+\\begin{semanticmodule}
+definition{
+  name: matchAt,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat],
+  result: Bool,
+  body: (match (prim slice subject position (prim length needle : Nat) : (Option Bytes))
+    | Option.some window => (prim equal window needle : Bool)
+    | Option.none => false),
+  executable: true
+}
+
+definition{
+  name: containsBytes,
+  parameters: [subject : Bytes, needle : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length subject : Nat); (let size : Nat := (prim length needle : Nat); (if (total <? size) then false else (let position : Nat := (first (prim iterate_until (fun [needle, size, subject, total] (position : Nat) => (if (matchAt subject needle position) then (ctor Option.none [Nat]) else (if ((position + size) <? total) then (ctor Option.some [Nat] (position + 1)) else (ctor Option.none [Nat])))) (total + 1) 0 : (Nat * Bool))); (matchAt subject needle position))))),
+  executable: true
+}
+
+definition{
+  name: hasForbiddenLexTexChar,
+  parameters: [source : Bytes],
+  result: Bool,
+  body: ((containsBytes source 0x25) || (containsBytes source 0x09)),
+  executable: true
+}
+
+definition{
+  name: hasEpistemicClaimTerm,
+  parameters: [prose : Bytes],
+  result: Bool,
+  body: ((containsBytes prose 0x7665726966696564) || ((containsBytes prose 0x70726f76656e) || ((containsBytes prose 0x636f6e666f726d73) || ((containsBytes prose 0x636f6d706c657465) || (containsBytes prose 0x657865637574696f6e2072656365697074))))),
+  executable: true
+}
+
+definition{
+  name: hasBannedSoftModal,
+  parameters: [prose : Bytes],
+  result: Bool,
+  body: ((containsBytes prose 0x73686f756c64) || ((containsBytes prose 0x6d69676874) || (containsBytes prose 0x636f756c64))),
+  executable: true
+}
+
+definition{
+  name: auditLexTexPreflightCode,
+  parameters: [source : Bytes],
+  result: Nat,
+  body: (if (hasForbiddenLexTexChar source) then 1002 else 0),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+definition{
+  name: auditProseCode,
+  parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
+  result: Nat,
+  body: (let epistemicBlocked : Bool := ((hasEpistemicClaimTerm prose) && (not (EpistemicGate::canEmitHighStakesClaim level))); (if epistemicBlocked then 1084 else (if (hasBannedSoftModal prose) then 1012 else 0))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+definition{
+  name: auditProseExitCode,
+  parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
+  result: Nat,
+  body: (let code : Nat := (auditProseCode prose level); (if (code =? 0) then 0 else (Q8Errors::exitForCode code))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+theorem{
+  name: unattested_verified_prose_triggers_ste1084_exit_1,
+  parameters: [],
+  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1084) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1)) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: attested_verified_prose_passes_epistemic_gate,
+  parameters: [],
+  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0)) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: measured_clean_prose_passes_auditor,
+  parameters: [],
+  statement: (((auditProseCode 0x6d65617375726564 (ctor EpistemicGate::ClaimLevel.measured)) =? 0) = true),
+  proof: reflexivity{}
+}
+
+theorem{
+  name: percent_comment_triggers_lll1002,
+  parameters: [],
+  statement: ((((auditLexTexPreflightCode 0x25) =? 1002) && ((auditLexTexPreflightCode 0x6d65617375726564) =? 0)) = true),
+  proof: reflexivity{}
+}
 \\end{semanticmodule}
 \\end{lexlean}`;
 
 export const ARTIFACT_FILES: ArtifactFile[] = [
   {
     id: 'ste_q8_lex_tex',
-    path: 'spec/src/SteQ8Errors.lex.tex',
-    tier: 'Tier 0 (§15 Source)',
+    path: 'model/uor-ste2/src/Q8Errors.lex.tex',
+    downloadName: 'Q8Errors.lex.tex',
+    tier: 'Tier 0 (§15 Semantic Model)',
     seam: 'inside_s15',
     language: 'latex',
-    summary: 'LLL1002-clean 5-exit Hohfeldian router (1, 2, 3, 4, 70) with fail-closed default exit=2 and witness theorem.',
+    summary: 'lexlean 0.4.4-checked 5-exit Hohfeldian router covering all 88 live LL* codes + STE1012/STE1084/STE2085 and witness 9999.',
     content: STE_Q8_LEX_TEX,
+  },
+  {
+    id: 'ste_epistemic_gate_lex_tex',
+    path: 'model/uor-ste2/src/EpistemicGate.lex.tex',
+    downloadName: 'EpistemicGate.lex.tex',
+    tier: 'Tier 0 (§15 Semantic Model)',
+    seam: 'inside_s15',
+    language: 'latex',
+    summary: 'lexlean 0.4.4-checked formal Hohfeldian authority squares, R2 epistemic gate, STE2085 attestation power, and DEC-04 conflict precedence.',
+    content: STE_EPISTEMIC_GATE_LEX_TEX,
+  },
+  {
+    id: 'ste_auditor_lex_tex',
+    path: 'model/uor-ste2/src/SteAuditor.lex.tex',
+    downloadName: 'SteAuditor.lex.tex',
+    tier: 'Tier 0 (§15 DEC-08 Auditor)',
+    seam: 'inside_s15',
+    language: 'latex',
+    summary: 'lexlean 0.4.4-checked Stage 1 Bytes prose & LLL1002 auditor targeting certified rust-std production export (DEC-08).',
+    content: STE_AUDITOR_LEX_TEX,
+  },
+  {
+    id: 'uor_ste_lexicon',
+    path: 'model/uor-ste2/language/uor.ste/lexicon.toml + entries/',
+    downloadName: 'uor-ste-lexicon-pack.toml',
+    tier: 'Lexicon Package (lexlean/lexicon/1)',
+    seam: 'inside_s15',
+    language: 'toml',
+    summary: 'Confirmed lexicon.toml manifest + entries/*.toml layout locked via lexlean/lock/4 (BLAKE3 tree_kappa & manifest_kappa).',
+    content: `# --- language/uor.ste/lexicon.toml ---
+spec = "lexlean/lexicon/1"
+package = "uor.ste"
+version = "1.0.0"
+language = "1.2"
+imports = ["lexlean.core@1.2.0", "lexlean.std.bool@1.2.0", "lexlean.std.nat@1.2.0"]
+
+# --- language/uor.ste/entries/ste-first-order-fault.toml ---
+spec = "lexlean/entry/1"
+id = "ste-first-order-fault"
+category = "label-word"
+surface_arity = 0
+frame = "atom"
+
+[denotation]
+kind = "defined"
+value = "(const lexlean.std.nat::nat)"
+
+[[form]]
+id = "ste-first-order-fault"
+channel = "text"
+surface = "first-order fault"
+canonical_source = true
+features = ["lower-case", "singular"]
+
+# --- language/uor.ste/entries/ste-second-order-disability.toml ---
+spec = "lexlean/entry/1"
+id = "ste-second-order-disability"
+category = "label-word"
+surface_arity = 0
+frame = "atom"
+
+[denotation]
+kind = "defined"
+value = "(const lexlean.std.nat::nat)"
+
+[[form]]
+id = "ste-second-order-disability"
+channel = "text"
+surface = "second-order disability"
+canonical_source = true
+features = ["lower-case", "singular"]
+
+# --- language/uor.ste/entries/ste-epistemic-measured.toml ---
+spec = "lexlean/entry/1"
+id = "ste-epistemic-measured"
+category = "label-word"
+surface_arity = 0
+frame = "atom"
+
+[denotation]
+kind = "defined"
+value = "(const lexlean.std.nat::nat)"
+
+[[form]]
+id = "ste-epistemic-measured"
+channel = "text"
+surface = "measured claim status"
+canonical_source = true
+features = ["lower-case", "singular"]`,
   },
   {
     id: 'agents_md',
@@ -240,73 +686,6 @@ Hand-prose linters MUST NOT lint projected files as hand prose [target: hook/ci]
 | R6 | IF a shipped dependency uses a mutable or dev reference, THEN \`just vv\` MUST fail R6. | \`[target: hook/ci]\` |`,
   },
   {
-    id: 'uor_ste_lexicon',
-    path: 'language/uor.ste/ste-first-order-fault.toml + siblings',
-    downloadName: 'uor-ste-lexicon-entries.toml',
-    tier: 'Lexicon Package (lexlean/entry/1)',
-    seam: 'inside_s15',
-    language: 'toml',
-    summary: 'Schema-exact lexlean/entry/1 starter files + lexlean/lock/2 [[package]] shape (manifest filename pending upstream UOR Foundation repo rollout).',
-    content: `# UNVERIFIED_SYNTAX: confirm exact 5-line lexlean/lexicon/1 manifest filename inside language/prism.arch/
-
-# --- language/uor.ste/ste-first-order-fault.toml ---
-spec = "lexlean/entry/1"
-id = "ste-first-order-fault"
-category = "label-word"
-surface_arity = 0
-frame = "atom"
-
-[denotation]
-kind = "document"
-module = "Foundation.Ste"
-component = "FirstOrderFault"
-
-[[form]]
-id = "ste-first-order-fault"
-channel = "text"
-surface = "first-order fault"
-canonical_source = true
-features = ["sentence-case", "singular"]
-
-# --- language/uor.ste/ste-second-order-disability.toml ---
-spec = "lexlean/entry/1"
-id = "ste-second-order-disability"
-category = "label-word"
-surface_arity = 0
-frame = "atom"
-
-[denotation]
-kind = "document"
-module = "Foundation.Ste"
-component = "SecondOrderDisability"
-
-[[form]]
-id = "ste-second-order-disability"
-channel = "text"
-surface = "second-order disability"
-canonical_source = true
-features = ["sentence-case", "singular"]
-
-# --- language/uor.ste/ste-epistemic-measured.toml ---
-spec = "lexlean/entry/1"
-id = "ste-epistemic-measured"
-category = "label-word"
-surface_arity = 0
-frame = "atom"
-
-[denotation]
-kind = "document"
-module = "Foundation.Ste"
-component = "EpistemicMeasured"
-
-[[form]]
-id = "ste-epistemic-measured"
-channel = "text"
-surface = "measured claim status"
-canonical_source = true
-features = ["sentence-case", "singular"]`,
-  },
-  {
     id: 'ste_policy_toml',
     path: '.uor-ste/policy.toml',
     tier: 'Auditor Policy (Outside §15)',
@@ -354,16 +733,16 @@ triage_queue_file = ".uor-ste/shielded-terms.log"`,
     tier: 'R5 Seed Fixtures',
     seam: 'outside_s15',
     language: 'markdown',
-    summary: '7 R5 negative fixture rows + 3 Stage 1 tokenizer edge-case rows (LEX-001 to LEX-003).',
+    summary: '7 R5 negative fixture rows synced to live LexLean codes (LLL1003 NFC, LLC0102 lock/4, STE1012/STE1084/STE2085) + 3 Stage 1 lexer cases.',
     content: `# FIXTURES.md — Seed R5 Negative Fixtures & Stage 1 Lexer Cases
 
 | Fixture ID | Target Error / Check | Planted Defect Input | Expected Oracle Result |
 | :--- | :--- | :--- | :--- |
-| NEG-E012 | LL-E012 / STE1012 (exit = 1) | Unshielded unregistered term (fastbeam handshake) | Fails with exit = 1 |
-| NEG-E041 | LLL1004 / NF-01 (exit = 1) | NFD decomposed identifier (Cafe\\u0301_gate) | Fails with exit = 1 |
+| NEG-E012 | STE1012 (exit = 1) | Banned soft modal or unshielded term (The agent should run just vv.) | Fails with STE1012, exit = 1 |
+| NEG-E041 | LLL1003 / NF-01 (exit = 1) | NFD decomposed identifier (Cafe\\u0301_gate) | Fails with LLL1003, exit = 1 |
 | NEG-E058 | LL-E058 (exit = 1) | Modeled public failure with missing FIXTURES.md row or always-pass oracle | Fails with exit = 1 |
-| NEG-E071 | LLC0102 (exit = 2) | Document ste_semantics_id = "1.2" against lexlean.lock pin "uor-ste2/2.0" | Fails with exit = 2 |
-| NEG-E079 | LLC0204 (exit = 2) | Unapproved diff touching OWNER-VALUES.md | Fails with exit = 2 |
+| NEG-E071 | LLC0102 (exit = 2) | Stale lexlean.lock (lexlean/lock/4 BLAKE3 compiler_semantics or tree_kappa drift) | Fails with LLC0102, exit = 2 |
+| NEG-E079 | STE2085 / LL-E079 (exit = 2) | Unapproved agent diff touching immune OWNER-VALUES.md or lexlean.lock | Fails with STE2085, exit = 2 |
 | NEG-E084 | STE1084 (exit = 1) | Prose writing verified or conforms with zero attested claim row | Fails with STE1084, exit = 1 |
 | NEG-E085 | STE2085 (exit = 2) | Agent diff setting status = attested without Repo Owner signature | Fails with STE2085, exit = 2 |
 | LEX-001 | Stage 1 Tokenizer | Ordered list markers (1. Add a fixture. 2. Run just vv.) | Tokenized as 2 sentences (zero 1./2. fragments) |
@@ -425,11 +804,11 @@ export const LOCKED_DECISIONS = [
   { id: 'DEC-02', topic: 'Authority & Deontic Model', summary: 'EARS openers + 4 Hohfeldian templates + soft-modal ban + ESCALATE TO / NO INFORMATION recovery tokens.' },
   { id: 'DEC-03', topic: 'Rule Scoping', summary: 'Flat self-contained sentences with strict standalone pronoun ban (it, this, them).' },
   { id: 'DEC-04', topic: 'Conflict Precedence', summary: 'Two global meta-rules: Owner/Security overrides local guidance; Prohibition overrides permission.' },
-  { id: 'DEC-05', topic: 'Q8 Machine Interfaces', summary: 'Closed 88-code LL* (5 exits) companion Q8 overlay + separate STE* governance codes (STE1084, STE2085).' },
+  { id: 'DEC-05', topic: 'Q8 Machine Interfaces', summary: 'Closed 88-code LL* (5 exits) companion Q8 overlay + separate STE* governance codes (STE1012, STE1084, STE2085).' },
   { id: 'DEC-06', topic: 'Anti-Bloat & Eval', summary: 'Compact root budgets (<= 8 KB) validated by 4-suite pass^k harness (pass@1, pass^3, pass^5).' },
   { id: 'DEC-07', topic: 'Section 15 Seam', summary: 'LexLean projects SPEC.md, CONFORMANCE.md, ERRORS.md, model/*.toml; never hand-lint projected files.' },
-  { id: 'DEC-08', topic: 'Single Engine', summary: 'Certified Rust/WASM auditor compiled from .lex.tex; zero duplicate regex or TypeScript STE prose linters.' },
-  { id: 'DEC-09', topic: 'Native Lexicon Packaging', summary: 'language/uor.ste/ (lexlean/lexicon/1 + lexlean/entry/1) pinned via lexlean.lock; policy tables in .uor-ste/policy.toml.' },
+  { id: 'DEC-08', topic: 'Single Engine', summary: 'Certified Rust/WASM auditor compiled from .lex.tex via production: {targets: [rust-std]}; zero duplicate TS/regex STE prose linters.' },
+  { id: 'DEC-09', topic: 'Native Lexicon Packaging', summary: 'language/uor.ste/lexicon.toml + entries/*.toml (lexlean/lexicon/1 + lexlean/entry/1) pinned via lexlean/lock/4 (BLAKE3); policy tables in .uor-ste/policy.toml.' },
   { id: 'DEC-10', topic: 'Epistemic Boundary Gate', summary: 'Blocks verified, proven, conforms, complete, and execution receipt without an attested claim row.' },
   { id: 'DEC-11', topic: 'Authority Reconciliation', summary: 'Explicit header precedence across Foundation-v2.3 > Security > Owner-Values > Repo-Agents.' },
   { id: 'DEC-12', topic: 'Orthography & Acronym Registry', summary: 'Stage 0 US/UK normalizer + NFC + org acronym registry inside .uor-ste/policy.toml.' },
@@ -447,19 +826,19 @@ export const RESUME_PLAN_STEPS = [
     step: 'Step 2',
     title: 'Resolve Three Open Maintainer Alignments (Track B)',
     status: 'Completed (Locked)',
-    detail: 'Both lexlean.lock & template.lock stay immune; R5 splits negative fixture + failing negative oracle; LL-E084/E085 map cleanly to STE1084 (exit 1) & STE2085 (exit 2).',
+    detail: 'Both lexlean.lock (lexlean/lock/4) & template.lock stay immune; R5 splits negative fixture + failing negative oracle; STE1012/STE1084/STE2085 stay cleanly separated from the closed 88-code LL* registry.',
   },
   {
     step: 'Step 3',
-    title: 'Confirm Manifest Filename & Compile (Track C)',
-    status: 'Pending Upstream UOR Framework Repo',
-    detail: 'Core UOR Foundation framework repo is under overhaul (expected next week). Once available, confirm the 5-line lexlean/lexicon/1 manifest filename inside language/prism.arch/, compile SteQ8Errors.lex.tex, and route lexlean lock via ESCALATE TO Repo Owner.',
+    title: 'LexLean 1.2 Semantic Model & Lexicon Package (Track C)',
+    status: 'Checked with lexlean 0.4.4 (5/5 Fences Closed)',
+    detail: 'Confirmed language/uor.ste/lexicon.toml + entries/*.toml. model/uor-ste2/ (Q8Errors, EpistemicGate, SteAuditor) passed lexlean lock --check, lexlean fmt --check, and lexlean check --all. Lean 4.32.2 verify & rust-std production export await upstream framework drop.',
   },
   {
     step: 'Step 4',
     title: 'Close the Certified Audit Loop',
-    status: 'Pending Local LexLean',
-    detail: 'Once upstream LexLean is available, replay saved JSONL logs through pilot_runner.py --score-only --lexlean-cmd to upgrade joint_struct to joint_full and report exact just vv exit code.',
+    status: 'Pending Lean 4.32.2 Verify & Production Export',
+    detail: 'Run lexlean verify + lexlean production build on model/uor-ste2/, then replay saved JSONL logs through pilot_runner.py --score-only --lexlean-cmd to upgrade joint_struct to joint_full.',
   },
   {
     step: 'Step 5',
