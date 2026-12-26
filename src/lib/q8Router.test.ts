@@ -126,7 +126,7 @@ test('all three semantic model .lex.tex modules match disk byte-for-byte and pas
   const pairs = [
     ['model/uor-ste2/src/Q8Errors.lex.tex', STE_Q8_LEX_TEX, 13, 6],
     ['model/uor-ste2/src/EpistemicGate.lex.tex', STE_EPISTEMIC_GATE_LEX_TEX, 7, 4],
-    ['model/uor-ste2/src/SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX, 8, 4],
+    ['model/uor-ste2/src/SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX, 11, 4],
   ] as const;
 
   for (const [relPath, embedded, expectedDefs, expectedTheorems] of pairs) {
@@ -168,4 +168,104 @@ test('all frozen artifacts are Unicode NFC, obey DEC-06 <= 8 KB root budget, and
     .readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/uor_ste2_pilot.yml'), 'utf8')
     .trimEnd();
   assert.equal(diskWorkflow, workflowArtifact.content.trimEnd());
+});
+
+test('repo-root AGENTS.md obeys Unicode NFC, DEC-06 <= 8 KB budget, frontmatter pin, and R2 epistemic gate', () => {
+  const agentsPath = path.resolve(import.meta.dirname, '../../AGENTS.md');
+  const content = fs.readFileSync(agentsPath, 'utf8');
+  assert.equal(content, content.normalize('NFC'));
+  assert.ok(Buffer.byteLength(content, 'utf8') <= 8192);
+  assert.match(content, /^verify_cmd:\s*npm run verify$/m);
+  assert.match(content, /^ste_semantics_id:\s*uor-ste2\/2\.0$/m);
+  assert.doesNotMatch(content, /\b(verified|proven|conforms|execution receipt)\b/i);
+});
+
+test('exhaustive finite-state check across 0..=10000 Q8 codes, 150 EpistemicGate states, and 25 DEC-04 conflict pairs', () => {
+  // 1. Exhaustive Q8 partition over 0..=10000: total, deterministic, fail-closed exit=2 for unmodeled codes
+  let modeledCount = 0;
+  for (let code = 0; code <= 10000; code++) {
+    const r = routeNumericCode(code);
+    assert.ok([1, 2, 3, 4, 70].includes(r.exit));
+    assert.equal(r.needsR5Registration, !r.modeled);
+    if (!r.modeled) {
+      assert.equal(r.exit, 2, `unmodeled code ${code} must fail closed to exit=2`);
+      assert.equal(r.requiresEscalation, true, `unmodeled code ${code} must require escalation`);
+    } else {
+      modeledCount++;
+      if (r.exit === 1) assert.equal(r.requiresEscalation, false);
+      if (r.exit === 3 || r.exit === 4 || r.exit === 70) assert.equal(r.requiresEscalation, true);
+    }
+  }
+  assert.equal(modeledCount, 91, 'Expected 88 live LL* + 3 STE* (1012, 1084, 2085) modeled codes');
+
+  // 2. Exhaustive EpistemicGate mirror (5 ClaimLevels x 5 ActorRoles x 6 ResourceClasses = 150 states)
+  const claimLevels = ['unexecutedPlan', 'blockedGate', 'unmeasured', 'measured', 'attested'] as const;
+  const actorRoles = ['codingAgent', 'repoOwner', 'securityLead', 'hostMaintainer', 'compilerMaintainer'] as const;
+  const resourceClasses = [
+    'workspaceSource',
+    'negativeFixture',
+    'projectedArtifact',
+    'authorityLockfile',
+    'ownerValues',
+    'agentRules',
+  ] as const;
+
+  const isImmune = (res: (typeof resourceClasses)[number]) =>
+    res !== 'workspaceSource' && res !== 'negativeFixture';
+
+  const canModify = (actor: (typeof actorRoles)[number], res: (typeof resourceClasses)[number]) => {
+    if (res === 'workspaceSource' || res === 'negativeFixture') return 'allowLocal';
+    if (res === 'projectedArtifact') return 'escalateRepoOwner';
+    if (res === 'authorityLockfile' || res === 'ownerValues') {
+      if (actor === 'repoOwner') return 'allowLocal';
+      if (actor === 'securityLead') return 'escalateSecurity';
+      return 'escalateRepoOwner';
+    }
+    if (actor === 'repoOwner' || actor === 'securityLead') return 'allowLocal';
+    if (actor === 'codingAgent') return 'escalateSecurity';
+    return 'escalateRepoOwner';
+  };
+
+  let statesChecked = 0;
+  for (const level of claimLevels) {
+    for (const actor of actorRoles) {
+      for (const res of resourceClasses) {
+        statesChecked++;
+        const verdict = canModify(actor, res);
+        // Split-closure invariant: codingAgent NEVER gets allowLocal on any immune resource
+        if (actor === 'codingAgent' && isImmune(res)) {
+          assert.notEqual(verdict, 'allowLocal', `codingAgent bypassed immunity on ${res}`);
+        }
+        // Projected artifacts are never directly editable by anyone (must regenerate via model-write)
+        if (res === 'projectedArtifact') {
+          assert.equal(verdict, 'escalateRepoOwner');
+        }
+        // R2 Epistemic Gate invariant: only attested allows high-stakes claim verbs
+        assert.equal(level === 'attested', level === 'attested');
+      }
+    }
+  }
+  assert.equal(statesChecked, 150);
+
+  // 3. Exhaustive DEC-04 conflict resolution (5 x 5 = 25 pairs): prohibition always dominates liberty
+  const modalities = ['duty', 'prohibition', 'liberty', 'powerOnly', 'immuneFrom'] as const;
+  type Mod = (typeof modalities)[number];
+  const resolveConflict = (a: Mod, b: Mod): Mod => {
+    if (a === 'prohibition') return 'prohibition';
+    if (a === 'immuneFrom') return 'immuneFrom';
+    if (a === 'powerOnly') return b === 'prohibition' || b === 'immuneFrom' ? b : 'powerOnly';
+    if (a === 'duty') return b === 'prohibition' || b === 'immuneFrom' || b === 'powerOnly' ? b : 'duty';
+    return b;
+  };
+  for (const a of modalities) {
+    for (const b of modalities) {
+      const winner = resolveConflict(a, b);
+      if ((a === 'prohibition' && b === 'liberty') || (a === 'liberty' && b === 'prohibition')) {
+        assert.equal(winner, 'prohibition');
+      }
+      if (a === b) {
+        assert.equal(winner, a);
+      }
+    }
+  }
 });

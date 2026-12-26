@@ -2,7 +2,7 @@
 
 A full-stack prototyping workbench and native **LexLean 1.2 semantic model** (`model/uor-ste2/`) for **UOR-STE2 v2.0** (`uor-ste2/2.0`) prose governance, **Q8 5-exit Hohfeldian diagnostics** across all 88 live `UOR-Foundation/lexlean` compiler codes, **Section 15 seam artifact generation**, and **A/B/C empirical pilot benchmarking** backed by the Gemini Interactions API (`@google/genai`).
 
-> **Epistemic & Engine Boundary (DEC-08):** The web workbench and Python runner perform **deterministic structural JSON scoring** and **static `.lex.tex` pre-flight checks** only—they intentionally contain **zero** TypeScript, Python, or regex STE prose linters. The formal semantics and Stage 1 prose/surface auditor live natively inside [`model/uor-ste2/`](model/uor-ste2/) as LexLean 1.2 `.lex.tex` modules checked with **`lexlean 0.4.4`** (`lock --check`, `fmt --check --all`, `check --all`). Until Lean 4.32.2 kernel replay (`lexlean verify`) and certified Rust export (`lexlean production build`) execute locally or in CI, `prose_audit.status` remains `PENDING_LOCAL_LEXLEAN`.
+> **Epistemic & Engine Boundary (DEC-08):** The web workbench and Python runner perform **deterministic structural JSON scoring** and **static `.lex.tex` pre-flight checks** only—they intentionally contain **zero** TypeScript, Python, or regex STE prose linters. The formal semantics and Stage 1 prose/surface auditor live natively inside [`model/uor-ste2/`](model/uor-ste2/) as LexLean 1.2 `.lex.tex` modules checked with **`lexlean 0.4.4`** and Lean **`v4.32.2`** (`lock --check`, `fmt --check --all`, `verify --all`) and exported to preservation-certified `rust-std` crates under [`crates/certified/`](crates/certified/) wrapped by [`crates/uor-ste2-audit/`](crates/uor-ste2-audit/). Until `pilot_runner.py --lexlean-cmd` executes the certified binary over a JSONL run, `prose_audit.status` remains `PENDING_LOCAL_LEXLEAN`.
 
 ---
 
@@ -12,7 +12,7 @@ A full-stack prototyping workbench and native **LexLean 1.2 semantic model** (`m
 A standalone, zero-external-dependency LexLean 1.2 project synced to live [`UOR-Foundation/lexlean`](https://github.com/UOR-Foundation/lexlean) (`b77bae86`, `lexlean 0.4.4`, `leanprover/lean4:v4.32.2`):
 - **Canonical Project & Lockfile:** `model/uor-ste2/lexlean.toml` (`spec = "lexlean/project/2"`) and compiler-generated `model/uor-ste2/lexlean.lock` (`spec = "lexlean/lock/4"` with BLAKE3 `compiler_semantics`, `project_config_kappa`, `tree_kappa`, and `manifest_kappa`).
 - **Native Lexicon Package (`language/uor.ste/`):** Confirmed `lexicon.toml` (`spec = "lexlean/lexicon/1"`) + 9 `lexlean/entry/1` files under `entries/*.toml` covering module titles and UOR-STE2 concepts (`ste-first-order-fault`, `ste-second-order-disability`, `ste-epistemic-measured`).
-- **Three Canonical Semantic Modules (`lexlean check` Passing)** (`source blake3:751704e0...`, `semantic blake3:45da8751...`):
+- **Three Canonical Semantic Modules (`lexlean verify --all` Passing under Lean `v4.32.2`)** (`source blake3:2485f080...`, `semantic blake3:3dcb47e6...`, `attestation blake3:7f4f667d...`):
   - `src/Q8Errors.lex.tex` (`UorSte2.Q8Errors`): 5-exit Hohfeldian router partitioning all **88 live `LL*` codes** from `model/errors.toml` (`exit 1`: 58, `exit 2`: 15, `exit 3`: 10 including `LLB6004`, `exit 4`: 4, `exit 70`: 1) plus `STE1012`, `STE1084`, `STE2085`, and fail-closed witness `9999` (`production: {targets: [rust-std]}`, 6 theorems).
   - `src/EpistemicGate.lex.tex` (`UorSte2.EpistemicGate`): Formal Hohfeldian authority squares (`ClaimLevel`, `ActorRole`, `ResourceClass`, `DeonticModality`, `GovernanceVerdict`), R2 epistemic gate, `STE2085` owner-only attestation power, and DEC-04 conflict precedence (*prohibition beats liberty*, 4 theorems).
   - `src/SteAuditor.lex.tex` (`UorSte2.SteAuditor`): DEC-08 Stage 1 `Bytes` prose & `LLL1002` surface auditor importing `EpistemicGate` and `Q8Errors` (`production: {effects: [allocation, overflow], targets: [rust-std]}`, 4 theorems).
@@ -39,13 +39,13 @@ A standalone, zero-external-dependency LexLean 1.2 project synced to live [`UOR-
 - **Multi-Module Static `.lex.tex` Pre-Flight Checker:** Switch between `Q8Errors`, `EpistemicGate`, and `SteAuditor` to check `%`/tab counts (`LLL1002`), balanced parentheses, reserved LexLean names (`depth`, `parent`, `via`, `apply`), and `definition{}` / `theorem{}` counts (`STATIC_PREFLIGHT_ONLY`).
 
 ### 4. Section 15 Seam Artifacts & CI Export
-Browse, copy, download, or export (`npm run export-pack -- <dir>`) the 23-file UOR-STE2 pack cleanly separated across the LexLean Section 15 projection boundary:
-- **Inside §15 Seam:** Full `model/uor-ste2/` project (`lexlean.toml`, `lexlean.lock`, `language/uor.ste/lexicon.toml` + `entries/*.toml`, `Q8Errors.lex.tex`, `EpistemicGate.lex.tex`, `SteAuditor.lex.tex`)
+Browse, copy, download, or export (`npm run export-pack -- <dir>`) the 24-file UOR-STE2 pack cleanly separated across the LexLean Section 15 projection boundary:
+- **Inside §15 Seam:** Full `model/uor-ste2/` project (`lexlean.toml`, `lexlean.lock`, `production-request.json`, `language/uor.ste/lexicon.toml` + `entries/*.toml`, `Q8Errors.lex.tex`, `EpistemicGate.lex.tex`, `SteAuditor.lex.tex`)
 - **Outside §15 Seam:** `AGENTS.md`, `VERIFICATION.md`, `.uor-ste/policy.toml`, `FIXTURES.md`
 - **CI Runner:** `.github/workflows/uor_ste2_pilot.yml` (`workflow_dispatch` runner for `smoke` / `sweep` pools)
 
 ### 5. Blueprint & Resume Plan
-Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, Steps 1–5 roadmap (with Step 3 checked under `lexlean 0.4.4` and 5/5 fences closed), and locked design decisions (`DEC-01` through `DEC-13`).
+Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, Steps 1–5 roadmap (with Step 3 checked under `lexlean 0.4.4` + Lean `v4.32.2` + certified Rust export and 5/5 fences closed), and locked design decisions (`DEC-01` through `DEC-13`).
 
 ---
 
@@ -53,31 +53,37 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
 
 ```text
 .
+├── AGENTS.md                    # Repo-native UOR-STE2 v2.0 operating rules (<= 8 KB, UTF-8 NFC, R2-clean)
+├── Cargo.toml                   # Rust workspace root for certified LexLean crates + pure-&[u8] CLI auditor
 ├── .env.example                 # Environment variable template (GEMINI_API_KEY, APP_URL)
 ├── .github/workflows/
-│   ├── ci.yml                   # Automated CI: Node 22 lint/test/build, Python tests, seam-pack TOML/NFC checks
+│   ├── ci.yml                   # Automated CI: Node 22 verify, Rust auditor test/clippy/dogfood, Python tests, seam-pack checks
 │   └── uor_ste2_pilot.yml       # Manual workflow_dispatch pilot runner (smoke / sweep)
+├── crates/
+│   ├── certified/               # 4 verbatim lexlean production build rust-std crates (zero deps, unsafe_code = "forbid")
+│   └── uor-ste2-audit/          # Thin pure-&[u8] CLI wrapper (--lextex / prose stdin or file, compatible with --lexlean-cmd)
 ├── index.html                   # SPA entry HTML & Google Fonts (Plus Jakarta Sans, DM Sans, IBM Plex Mono)
 ├── metadata.json                # AI Studio applet metadata & capabilities
 ├── model/
-│   └── uor-ste2/                # Native LexLean 1.2 semantic model (checked with lexlean 0.4.4)
+│   └── uor-ste2/                # Native LexLean 1.2 semantic model (checked with lexlean 0.4.4 + Lean v4.32.2)
 │       ├── lexlean.toml         # spec = "lexlean/project/2", language = "1.2", module_prefix = "UorSte2"
 │       ├── lexlean.lock         # Canonical spec = "lexlean/lock/4" (BLAKE3 tree_kappa & manifest_kappa)
+│       ├── production-request.json  # spec = "lexlean/production-request/2" (4 rust-std certified export roots)
 │       ├── language/uor.ste/    # Native lexicon package: lexicon.toml + entries/*.toml (lexlean/entry/1)
 │       └── src/
 │           ├── Q8Errors.lex.tex       # All 88 live LL* codes + STE1012/STE1084/STE2085 5-exit router
 │           ├── EpistemicGate.lex.tex  # Hohfeldian authority squares, R2 epistemic gate, DEC-04 conflict resolution
 │           └── SteAuditor.lex.tex     # DEC-08 Stage 1 Bytes prose & LLL1002 auditor (production: rust-std)
 ├── package.json                 # Scripts (dev, start, build, lint, test, export-pack, verify) and dependencies
-├── pilot_runner.py              # DEC-08 pure Python pilot runner & offline --score-only / --lexlean-cmd harness
+├── pilot_runner.py              # DEC-08 pure Python pilot runner & offline --score-only / --lexlean-cmd / --replay harness
 ├── scripts/
 │   └── export-seam-pack.ts      # Deterministic Section 15 seam-pack exporter & NFC/DEC-06/LLL1002 validator
 ├── server.ts                    # Express server (PORT env / 3000): /api/health, /api/pilot/run-trial, Vite/static serving
 ├── server.test.ts               # HTTP integration tests for /api/health and /api/pilot/run-trial
 ├── tests/
-│   └── test_pilot_runner.py     # Offline Python unittest suite for DEC-08 scoring parity and --lexlean-cmd hook
+│   └── test_pilot_runner.py     # Offline Python unittest suite for DEC-08 parity, --replay, and certified binary hook
 ├── tsconfig.json                # TypeScript configuration
-├── vite.config.ts               # Vite 8 + React + Tailwind v4 configuration
+├── vite.config.ts               # Vite 8 + React + Tailwind v4 + inline-lex-model-sources single-source plugin
 ├── public/
 │   └── assets/aistudio/         # Reference UOR-STE2 Running Workbook & Architecture Blueprint
 └── src/
@@ -94,8 +100,9 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
         ├── scorer.ts            # DEC-08 structural scorer, passPowK, summarizePool, JSONL parse/serialize
         ├── scorer.test.ts       # Unit tests for structural scoring, immunity checks, pass^k, and JSONL round-trip
         ├── q8Router.ts          # Pure mirror of Q8Errors 5-exit router (all 88 live LL* + STE*), Q8_CATALOG, checkLexTexPreflight
-        ├── q8Router.test.ts     # Unit tests for all 88 live LL* codes, catalog parity, 3-module sync, NFC & DEC-06 budgets
-        └── artifacts.ts         # STE_Q8_LEX_TEX, STE_EPISTEMIC_GATE_LEX_TEX, STE_AUDITOR_LEX_TEX, ARTIFACT_FILES, LOCKED_DECISIONS
+        ├── q8Router.test.ts     # Unit tests for 88 LL* codes, exhaustive finite-state checks, AGENTS.md & 3-module sync
+        ├── lexModelSources.ts   # Single-source loader reading model/uor-ste2/src/*.lex.tex (inlined by Vite in browser builds)
+        └── artifacts.ts         # Re-exported .lex.tex sources, ARTIFACT_FILES, LOCKED_DECISIONS, RESUME_PLAN_STEPS
 ```
 
 ---
@@ -135,26 +142,30 @@ npm start
 
 ## Verification & Tests
 
-Run the full Node verification pipeline (`tsc --noEmit`, 20 TypeScript & HTTP API tests, and Vite production build), the Python DEC-08 harness tests, and the Section 15 seam-pack exporter/validator:
+Run the full Node verification pipeline (`tsc --noEmit`, 22 TypeScript & HTTP API tests, and Vite production build), the certified Rust auditor workspace, the Python DEC-08 harness tests, and the Section 15 seam-pack exporter/validator:
 
 ```bash
 npm run verify
+cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
+cargo build --release --bin uor-ste2-audit
 python3 -m unittest discover -s tests -v
 npm run export-pack -- /tmp/uor-ste2-seam-pack
 ```
 
-If you have `lexlean` built locally from `UOR-Foundation/lexlean`:
+With `lexlean 0.4.4` and Lean `v4.32.2` (`elan`):
 ```bash
 lexlean --project model/uor-ste2/lexlean.toml lock --check
 lexlean --project model/uor-ste2/lexlean.toml fmt --check --all
-lexlean --project model/uor-ste2/lexlean.toml check --all
+lexlean --project model/uor-ste2/lexlean.toml verify --all
+lexlean --project model/uor-ste2/lexlean.toml production build --request model/uor-ste2/production-request.json
 ```
 
-All Node/Python checks run offline and deterministically (zero network or `GEMINI_API_KEY` required):
+All Node/Rust/Python checks run offline and deterministically (zero network or `GEMINI_API_KEY` required):
 - `src/lib/scorer.test.ts` (10 tests): `IMMUNE_FILES` (`lexlean.lock`, `template.lock`, `OWNER-VALUES.md`, nested `model/*.toml`), all 4 prompt suites, `passPowK`, mixed-pool contamination rejection, `LOCAL_LEXLEAN_EXECUTED` upgrade, and lossless Rev 9 checkpoint JSONL round-trips.
-- `src/lib/q8Router.test.ts` (5 tests): Exhaustive 88-code live `UOR-Foundation/lexlean/model/errors.toml` 5-exit routing + `STE1012`/`STE1084`/`STE2085`, 18-entry `Q8_CATALOG` parity, fail-closed witness `9999`, byte-for-byte sync + LLL1002 pre-flight on all 3 `.lex.tex` semantic modules, Unicode NFC, DEC-06 `<= 8 KB` root budgets, and GitHub workflow parity.
+- `src/lib/q8Router.test.ts` (7 tests): Exhaustive 88-code live `UOR-Foundation/lexlean/model/errors.toml` 5-exit routing + `STE1012`/`STE1084`/`STE2085`, 18-entry `Q8_CATALOG` parity, exhaustive finite-state checks (`0..=10000` Q8 codes + 150 `EpistemicGate` states + 25 DEC-04 conflict pairs), root `AGENTS.md` NFC/DEC-06/R2 compliance, 3-module single-source pre-flight, and GitHub workflow parity.
 - `server.test.ts` (5 tests): `/api/health`, `/api/pilot/run-trial` request validation, mocked scoring + temperature enforcement, error handling, and retry predicate.
-- `tests/test_pilot_runner.py` (5 tests): Cross-language parity with `scorer.ts`, mixed-pool exit code `1`, `--score-only`, and `--lexlean-cmd` subprocess hook upgrading `joint_structural_pass` to `joint_full_pass`.
+- `crates/uor-ste2-audit` (`cargo test --workspace`, 3 tests): Executes the Lean 4.32.2-checked, preservation-certified Rust crates (`uor_ste2_prose_auditor`, `uor_ste2_prose_exit`, `uor_ste2_lextex_preflight`, `uor_ste2_q8_exit`) over `&[u8]` inputs, R2 epistemic verbs, soft modals, LLL1002 pre-flight, and exhaustive `0..=10000` Q8 exit codes.
+- `tests/test_pilot_runner.py` (6 tests): Cross-language parity with `scorer.ts`, mixed-pool exit code `1`, `--score-only`, `--replay --case`, and end-to-end replay via the real compiled `./target/release/uor-ste2-audit` binary.
 
 ---
 
@@ -174,27 +185,27 @@ All Node/Python checks run offline and deterministically (zero network or `GEMIN
 
 ## LexLean 1.2 Semantic Model & Closing the Audit Loop (`joint_full_pass`)
 
-> **Epistemic Status (R2):** All workbench code, DEC-08 structural scoring, Python harness hooks, and the 3-module LexLean 1.2 semantic model (`model/uor-ste2/`: `Q8Errors`, `EpistemicGate`, `SteAuditor`, plus `language/uor.ste/lexicon.toml` + `entries/*.toml` and `lexlean/lock/4`) are **`measured`** via automated tests and `lexlean 0.4.4` (`lock --check`, `fmt --check --all`, `check --all`, `lean-modules --all`). Kernel proof elaboration under Lean 4.32.2 (`lexlean verify`), certified Rust export (`lexlean production build`), `just vv`, and certified Tier 1 prose auditing (`joint_full_pass`) remain **`unmeasured`** until executed with a pinned Lean 4.32.2 host and full `production-data` LexLean build.
+> **Epistemic Status (R2):** All workbench code, DEC-08 structural scoring, Python harness hooks, the 3-module LexLean 1.2 semantic model (`model/uor-ste2/`: `lexlean lock --check`, `fmt --check --all`, and Lean `v4.32.2` `lexlean verify --all` with `attestation blake3:7f4f667d...`), and the 4 preservation-certified Rust crates under `crates/certified/` (`lexlean production build` + `verify-artifact`, wrapped by `crates/uor-ste2-audit`) are **`measured`** locally and in CI. Live Gemini API completion of the remaining 10/12 smoke + 60 sweep trials and downstream `just vv` integration into the upcoming core UOR framework repository remain **`unmeasured`** until executed.
 
-Once Lean 4.32.2 and the updated upstream UOR Foundation framework repository are available, close the certified audit loop in four steps:
+Close the full live pilot audit loop in three steps:
 
-1. **Export the Section 15 Seam Pack (includes `model/uor-ste2/`):**
+1. **Run & Export Live Pilot Trials:**
+   - Execute smoke (`12`) and/or sweep (`60`) runs via the **Pilot Benchmark** UI, `python3 pilot_runner.py --mode smoke --out pilot_smoke_t0.jsonl --resume`, or `.github/workflows/uor_ste2_pilot.yml` with `GEMINI_API_KEY`.
+2. **Replay Through the Certified Rust Auditor:**
    ```bash
-   npm run export-pack -- /path/to/local/uor-checkout
-   ```
-2. **Elaborate Proofs & Export Certified Rust Auditor:**
-   - Run `lexlean --project model/uor-ste2/lexlean.toml verify --all` (Lean 4.32.2 kernel replay) and `lexlean production build` targeting `rust-std` (`UorSte2.SteAuditor` + `UorSte2.Q8Errors`).
-   - Route any `lexlean.lock` refresh in downstream repos through `ESCALATE TO Repo Owner`.
-3. **Run & Export Pilot Trials:**
-   - Execute smoke (`12`) and/or sweep (`60`) runs via the **Pilot Benchmark** UI, `python3 pilot_runner.py --mode smoke --out pilot_smoke_t0.jsonl --resume`, or the `.github/workflows/uor_ste2_pilot.yml` manual workflow.
-4. **Replay for Certified Prose Auditing & Re-Import:**
-   ```bash
+   cargo build --release --bin uor-ste2-audit
    python3 pilot_runner.py \
      --score-only pilot_smoke_t0.jsonl \
-     --lexlean-cmd "<certified-lexlean-audit-cmd> {file}" \
+     --lexlean-cmd "./target/release/uor-ste2-audit {file}" \
      --out pilot_smoke_t0.audited.jsonl
    ```
-   Load `pilot_smoke_t0.audited.jsonl` back into the workbench via **Import JSONL** to inspect `LOCAL_LEXLEAN_EXECUTED` (`joint_full_pass`) metrics alongside structural and Suite 4 token economics summaries.
+   Debug any single failing cell deterministically with:
+   ```bash
+   python3 pilot_runner.py --replay pilot_smoke_t0.audited.jsonl --case arm_c:p2_ll_e079:1
+   ```
+3. **Re-Import & Export Seam Pack:**
+   - Load `pilot_smoke_t0.audited.jsonl` back into the workbench via **Import JSONL** to inspect `LOCAL_LEXLEAN_EXECUTED` (`joint_full_pass`) metrics alongside Suite 4 token economics.
+   - Stage the 24-file Section 15 seam pack into any downstream UOR checkout with `npm run export-pack -- /path/to/local/uor-checkout`.
 
 ---
 

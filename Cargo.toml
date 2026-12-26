@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/certified/uor_ste2_lextex_preflight",
+  "crates/certified/uor_ste2_prose_auditor",
+  "crates/certified/uor_ste2_prose_exit",
+  "crates/certified/uor_ste2_q8_exit",
+  "crates/uor-ste2-audit",
+]

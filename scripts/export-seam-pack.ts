@@ -78,7 +78,7 @@ const isDirectExecution =
 if (isDirectExecution) {
   const targetDir = process.argv[2] ?? path.resolve(process.cwd(), 'dist', 'seam-pack');
   const { filesWritten } = exportSeamPack(targetDir);
-  console.log(`Exported ${filesWritten.length} verified UOR-STE2 seam-pack files to ${targetDir}:`);
+  console.log(`Exported ${filesWritten.length} checked UOR-STE2 seam-pack files to ${targetDir}:`);
   for (const rel of filesWritten) {
     console.log(`  - ${rel}`);
   }

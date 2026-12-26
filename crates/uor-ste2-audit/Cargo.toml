@@ -1,0 +1,18 @@
+[package]
+name = "uor-ste2-audit"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+uor_ste2_lextex_preflight = { path = "../certified/uor_ste2_lextex_preflight" }
+uor_ste2_prose_auditor = { path = "../certified/uor_ste2_prose_auditor" }
+uor_ste2_prose_exit = { path = "../certified/uor_ste2_prose_exit" }
+uor_ste2_q8_exit = { path = "../certified/uor_ste2_q8_exit" }
+
+[lints.rust]
+unsafe_code = "forbid"
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

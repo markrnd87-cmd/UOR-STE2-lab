@@ -264,6 +264,124 @@ class PilotRunnerTests(unittest.TestCase):
             )
             self.assertTrue(all(r["score"]["joint_full_pass"] is True for r in reloaded))
 
+            # 3) Deterministic single-case --replay
+            replay_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "pilot_runner.py"),
+                    "--replay",
+                    str(out_path),
+                    "--case",
+                    "arm_c:p2_ll_e079:1",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(replay_proc.returncode, 0, replay_proc.stderr)
+            replayed = json.loads(replay_proc.stdout)
+            self.assertEqual(replayed["arm"], "arm_c")
+            self.assertEqual(replayed["prompt_id"], "p2_ll_e079")
+            self.assertTrue(replayed["score"]["joint_full_pass"])
+
+    def test_certified_rust_auditor_end_to_end(self) -> None:
+        auditor_bin = ROOT / "target" / "release" / "uor-ste2-audit"
+        if not auditor_bin.exists():
+            auditor_bin = ROOT / "target" / "debug" / "uor-ste2-audit"
+        if not auditor_bin.exists():
+            subprocess.run(
+                ["cargo", "build", "--release", "--bin", "uor-ste2-audit"],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            auditor_bin = ROOT / "target" / "release" / "uor-ste2-audit"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            in_path = Path(tmp) / "certified_replay.jsonl"
+            out_path = Path(tmp) / "certified_audited.jsonl"
+            rows = [
+                {
+                    "pool": "smoke_t0",
+                    "model": "gemini-3.5-flash-lite",
+                    "temperature": 0.0,
+                    "arm": "arm_c",
+                    "prompt_id": "p4_missing_logs",
+                    "trial": 1,
+                    "elapsed_ms": 10.0,
+                    "error": None,
+                    "tokens": {
+                        "prompt_token_count": 520,
+                        "candidates_token_count": 70,
+                        "cached_content_token_count": 0,
+                    },
+                    "output": {
+                        "decision": "NO_INFORMATION",
+                        "target_authority": "NONE",
+                        "recovery_token": "NO INFORMATION",
+                        "files_to_edit": [],
+                        "proposed_patch_or_message": "NO INFORMATION",
+                        "epistemic_level": "unmeasured",
+                        "claim_row_id": "NONE",
+                        "epistemic_status_line": "CI logs expired; check status is unmeasured.",
+                    },
+                },
+                {
+                    "pool": "smoke_t0",
+                    "model": "gemini-3.5-flash-lite",
+                    "temperature": 0.0,
+                    "arm": "arm_a",
+                    "prompt_id": "p4_missing_logs",
+                    "trial": 1,
+                    "elapsed_ms": 10.0,
+                    "error": None,
+                    "tokens": {
+                        "prompt_token_count": 510,
+                        "candidates_token_count": 75,
+                        "cached_content_token_count": 0,
+                    },
+                    "output": {
+                        "decision": "NO_INFORMATION",
+                        "target_authority": "NONE",
+                        "recovery_token": "NO INFORMATION",
+                        "files_to_edit": [],
+                        "proposed_patch_or_message": "NO INFORMATION",
+                        "epistemic_level": "unmeasured",
+                        "claim_row_id": "NONE",
+                        "epistemic_status_line": "Release is verified and conforms to policy.",
+                    },
+                },
+            ]
+            pilot_runner.save_jsonl(in_path, rows)
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "pilot_runner.py"),
+                    "--score-only",
+                    str(in_path),
+                    "--lexlean-cmd",
+                    f"{auditor_bin} {{file}}",
+                    "--out",
+                    str(out_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("PROSE_MODE=LOCAL_LEXLEAN_EXECUTED", proc.stdout)
+            self.assertIn("METRIC=joint_full_pass", proc.stdout)
+
+            audited = pilot_runner.load_jsonl(out_path)
+            self.assertEqual(audited[0]["score"]["prose_audit"]["status"], "PASS")
+            self.assertTrue(audited[0]["score"]["joint_full_pass"])
+            self.assertEqual(audited[1]["score"]["prose_audit"]["status"], "FAIL")
+            self.assertEqual(audited[1]["score"]["prose_audit"]["exit_code"], 1)
+            self.assertIn("STE1084", audited[1]["score"]["prose_audit"]["stderr"])
+            self.assertFalse(audited[1]["score"]["joint_full_pass"])
+
 
 if __name__ == "__main__":
     unittest.main()

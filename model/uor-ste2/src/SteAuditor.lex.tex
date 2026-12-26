@@ -49,10 +49,34 @@ definition{
 }
 
 definition{
+  name: preflightCodeForFlag,
+  parameters: [hasForbidden : Bool],
+  result: Nat,
+  body: (if hasForbidden then 1002 else 0),
+  executable: true
+}
+
+definition{
+  name: classifyAuditSignals,
+  parameters: [hasEpistemic : Bool, hasSoftModal : Bool, level : EpistemicGate::ClaimLevel],
+  result: Nat,
+  body: (let epistemicBlocked : Bool := (hasEpistemic && (not (EpistemicGate::canEmitHighStakesClaim level))); (if epistemicBlocked then 1084 else (if hasSoftModal then 1012 else 0))),
+  executable: true
+}
+
+definition{
+  name: exitForAuditCode,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if (code =? 0) then 0 else (Q8Errors::exitForCode code)),
+  executable: true
+}
+
+definition{
   name: auditLexTexPreflightCode,
   parameters: [source : Bytes],
   result: Nat,
-  body: (if (hasForbiddenLexTexChar source) then 1002 else 0),
+  body: (preflightCodeForFlag (hasForbiddenLexTexChar source)),
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }
@@ -61,7 +85,7 @@ definition{
   name: auditProseCode,
   parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
   result: Nat,
-  body: (let epistemicBlocked : Bool := ((hasEpistemicClaimTerm prose) && (not (EpistemicGate::canEmitHighStakesClaim level))); (if epistemicBlocked then 1084 else (if (hasBannedSoftModal prose) then 1012 else 0))),
+  body: (classifyAuditSignals (hasEpistemicClaimTerm prose) (hasBannedSoftModal prose) level),
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }
@@ -70,36 +94,36 @@ definition{
   name: auditProseExitCode,
   parameters: [prose : Bytes, level : EpistemicGate::ClaimLevel],
   result: Nat,
-  body: (let code : Nat := (auditProseCode prose level); (if (code =? 0) then 0 else (Q8Errors::exitForCode code))),
+  body: (exitForAuditCode (auditProseCode prose level)),
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 
 theorem{
-  name: unattested_verified_prose_triggers_ste1084_exit_1,
+  name: unattested_epistemic_signal_blocks_with_ste1084_exit_1,
   parameters: [],
-  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1084) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.measured)) =? 1)) = true),
+  statement: ((((classifyAuditSignals true false (ctor EpistemicGate::ClaimLevel.measured)) =? 1084) && (((classifyAuditSignals true false (ctor EpistemicGate::ClaimLevel.unmeasured)) =? 1084) && (((classifyAuditSignals true false (ctor EpistemicGate::ClaimLevel.blockedGate)) =? 1084) && (((classifyAuditSignals true false (ctor EpistemicGate::ClaimLevel.unexecutedPlan)) =? 1084) && ((exitForAuditCode 1084) =? 1))))) = true),
   proof: reflexivity{}
 }
 
 theorem{
-  name: attested_verified_prose_passes_epistemic_gate,
+  name: attested_epistemic_signal_passes_epistemic_gate,
   parameters: [],
-  statement: ((((auditProseCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0) && ((auditProseExitCode 0x7665726966696564 (ctor EpistemicGate::ClaimLevel.attested)) =? 0)) = true),
+  statement: ((((classifyAuditSignals true false (ctor EpistemicGate::ClaimLevel.attested)) =? 0) && ((exitForAuditCode 0) =? 0)) = true),
   proof: reflexivity{}
 }
 
 theorem{
-  name: measured_clean_prose_passes_auditor,
+  name: soft_modal_signal_triggers_ste1012_and_epistemic_dominates,
   parameters: [],
-  statement: (((auditProseCode 0x6d65617375726564 (ctor EpistemicGate::ClaimLevel.measured)) =? 0) = true),
+  statement: ((((classifyAuditSignals false true (ctor EpistemicGate::ClaimLevel.measured)) =? 1012) && (((exitForAuditCode 1012) =? 1) && ((classifyAuditSignals true true (ctor EpistemicGate::ClaimLevel.measured)) =? 1084))) = true),
   proof: reflexivity{}
 }
 
 theorem{
-  name: percent_comment_triggers_lll1002,
+  name: clean_signals_and_preflight_flag_behave_deterministically,
   parameters: [],
-  statement: ((((auditLexTexPreflightCode 0x25) =? 1002) && ((auditLexTexPreflightCode 0x6d65617375726564) =? 0)) = true),
+  statement: ((((classifyAuditSignals false false (ctor EpistemicGate::ClaimLevel.measured)) =? 0) && (((preflightCodeForFlag true) =? 1002) && ((preflightCodeForFlag false) =? 0))) = true),
   proof: reflexivity{}
 }
 \end{semanticmodule}

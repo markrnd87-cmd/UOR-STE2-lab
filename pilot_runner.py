@@ -760,6 +760,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Re-score an existing JSONL file offline without calling Gemini API",
     )
     parser.add_argument(
+        "--replay",
+        type=Path,
+        default=None,
+        help="Deterministically replay and re-score one trial from an existing JSONL file",
+    )
+    parser.add_argument(
+        "--case",
+        type=str,
+        default=None,
+        help="Target case selector for --replay in <arm>:<prompt_id>:<trial> format",
+    )
+    parser.add_argument(
         "--lexlean-cmd",
         type=str,
         default=None,
@@ -770,6 +782,41 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+
+    if args.replay is not None:
+        if not args.case:
+            print("ERROR: --replay requires --case <arm>:<prompt_id>:<trial>.", file=sys.stderr)
+            return 2
+        parts = args.case.split(":")
+        if len(parts) != 3 or not parts[2].isdigit():
+            print(
+                f"ERROR: Invalid --case '{args.case}'. Expected <arm>:<prompt_id>:<trial>.",
+                file=sys.stderr,
+            )
+            return 2
+        target_arm, target_prompt, target_trial = parts[0], parts[1], int(parts[2])
+        try:
+            records = load_jsonl(args.replay)
+        except ValueError as err:
+            print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+        matched = [
+            r
+            for r in records
+            if r["arm"] == target_arm
+            and r["prompt_id"] == target_prompt
+            and int(r.get("trial", 1)) == target_trial
+        ]
+        if not matched:
+            print(f"ERROR: Case {args.case} not found in {args.replay}.", file=sys.stderr)
+            return 1
+        replayed = rescore_records([matched[0]], lexlean_cmd=args.lexlean_cmd)[0]
+        print(json.dumps(replayed, indent=2, ensure_ascii=False))
+        return 0 if (
+            replayed["score"]["joint_full_pass"]
+            if replayed["score"]["joint_full_pass"] is not None
+            else replayed["score"]["joint_structural_pass"]
+        ) else 1
 
     if args.score_only is not None:
         try:

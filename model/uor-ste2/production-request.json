@@ -1,0 +1,61 @@
+{
+  "spec": "lexlean/production-request/2",
+  "expect": {
+    "source_id": "blake3:2485f080af53a5c822d9d5aee2ce4bb01eed7ad5ca53b5a654518a6cd00a931f",
+    "semantic_id": "blake3:3dcb47e6edbcd42c1d3c65e1f17b4ad0c2cd9a6df7700bd5e3b3f62fed3d4003"
+  },
+  "roots": [
+    {
+      "root": "UorSte2.Q8Errors.exitForCode",
+      "package": {
+        "name": "uor_ste2_q8_exit",
+        "version": "0.1.0"
+      },
+      "targets": [
+        {
+          "id": "rust-std",
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df"
+        }
+      ]
+    },
+    {
+      "root": "UorSte2.SteAuditor.auditLexTexPreflightCode",
+      "package": {
+        "name": "uor_ste2_lextex_preflight",
+        "version": "0.1.0"
+      },
+      "targets": [
+        {
+          "id": "rust-std",
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df"
+        }
+      ]
+    },
+    {
+      "root": "UorSte2.SteAuditor.auditProseCode",
+      "package": {
+        "name": "uor_ste2_prose_auditor",
+        "version": "0.1.0"
+      },
+      "targets": [
+        {
+          "id": "rust-std",
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df"
+        }
+      ]
+    },
+    {
+      "root": "UorSte2.SteAuditor.auditProseExitCode",
+      "package": {
+        "name": "uor_ste2_prose_exit",
+        "version": "0.1.0"
+      },
+      "targets": [
+        {
+          "id": "rust-std",
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df"
+        }
+      ]
+    }
+  ]
+}

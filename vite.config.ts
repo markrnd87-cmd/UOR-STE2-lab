@@ -7,6 +7,24 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'inline-lex-model-sources',
+        enforce: 'pre',
+        load(id: string): string | null {
+          const cleanId = id.split('?')[0];
+          if (!cleanId.endsWith('/src/lib/lexModelSources.ts')) {
+            return null;
+          }
+          const modelDir = path.resolve(import.meta.dirname, 'model/uor-ste2/src');
+          const read = (file: string) =>
+            JSON.stringify(fs.readFileSync(path.join(modelDir, file), 'utf8').trimEnd());
+          return [
+            `export const STE_Q8_LEX_TEX = ${read('Q8Errors.lex.tex')};`,
+            `export const STE_EPISTEMIC_GATE_LEX_TEX = ${read('EpistemicGate.lex.tex')};`,
+            `export const STE_AUDITOR_LEX_TEX = ${read('SteAuditor.lex.tex')};`,
+          ].join('\n');
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like

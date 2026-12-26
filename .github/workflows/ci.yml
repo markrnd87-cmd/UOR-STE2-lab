@@ -21,7 +21,14 @@ jobs:
         run: npm ci
       - name: Run TypeScript lint, tests, and production build
         run: npm run verify
-      - name: Run Python DEC-08 harness tests
+      - name: Test, clippy, and build certified Rust auditor (DEC-08)
+        run: |
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo build --release --bin uor-ste2-audit
+          ./target/release/uor-ste2-audit AGENTS.md
+          for f in model/uor-ste2/src/*.lex.tex; do ./target/release/uor-ste2-audit --lextex "$f"; done
+      - name: Run Python DEC-08 harness tests (including certified Rust auditor hook)
         run: python3 -m unittest discover -s tests -v
       - name: Export and validate UOR-STE2 Section 15 seam pack (NFC, DEC-06, LLL1002, TOML)
         run: |
