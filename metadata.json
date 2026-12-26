@@ -1,0 +1,6 @@
+{
+  "name": "UOR-STE2 v2.0 Prototyping Lab",
+  "description": "Empirical A/B/C pilot benchmark, DEC-08 structural scorer, Q8 5-exit diagnostic router, and Section 15 artifact workbench for UOR-STE2 v2.0.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
