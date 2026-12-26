@@ -45,12 +45,21 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
 ```text
 .
 ├── .env.example                 # Environment variable template (GEMINI_API_KEY, APP_URL)
+├── .github/workflows/
+│   ├── ci.yml                   # Automated CI: Node 22 lint/test/build, Python tests, seam-pack TOML/NFC checks
+│   └── uor_ste2_pilot.yml       # Manual workflow_dispatch pilot runner (smoke / sweep)
 ├── index.html                   # SPA entry HTML & Google Fonts (Plus Jakarta Sans, DM Sans, IBM Plex Mono)
 ├── metadata.json                # AI Studio applet metadata & capabilities
-├── package.json                 # Scripts (dev, start, build, lint) and dependencies
-├── server.ts                    # Express server (port 3000): /api/health, /api/pilot/run-trial, Vite/static serving
+├── package.json                 # Scripts (dev, start, build, lint, test, export-pack, verify) and dependencies
+├── pilot_runner.py              # DEC-08 pure Python pilot runner & offline --score-only / --lexlean-cmd harness
+├── scripts/
+│   └── export-seam-pack.ts      # Deterministic Rev 9 Section 15 seam-pack exporter & NFC/DEC-06/LLL1002 validator
+├── server.ts                    # Express server (PORT env / 3000): /api/health, /api/pilot/run-trial, Vite/static serving
+├── server.test.ts               # HTTP integration tests for /api/health and /api/pilot/run-trial
+├── tests/
+│   └── test_pilot_runner.py     # Offline Python unittest suite for DEC-08 scoring parity and --lexlean-cmd hook
 ├── tsconfig.json                # TypeScript configuration
-├── vite.config.ts               # Vite + React + Tailwind v4 configuration
+├── vite.config.ts               # Vite 8 + React + Tailwind v4 configuration
 ├── public/
 │   └── assets/aistudio/         # Reference UOR-STE2 Running Workbook & Architecture Blueprint
 └── src/
@@ -58,7 +67,7 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
     ├── index.css                # Tailwind v4 entrypoint & font tokens
     ├── main.tsx                 # React 19 root mount
     ├── components/
-    │   ├── PilotBenchmarkView.tsx   # A/B/C control strip, KPI strip, scorecard matrix, Suite 4 table, trajectory inspector
+    │   ├── PilotBenchmarkView.tsx   # A/B/C control strip, API health badge, KPI strip, scorecard matrix, trajectory inspector
     │   ├── Q8DiagnosticsView.tsx    # 5-exit router simulator, searchable Q8 catalog, LLL1002 pre-flight editor
     │   ├── ArtifactSeamView.tsx     # Frozen Rev 9 artifact pack viewer, copy, and download
     │   └── BlueprintView.tsx        # Rev 9 steps 1–5, 7-rule human core, DEC-01..DEC-13 reference
@@ -67,7 +76,7 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
         ├── scorer.ts            # DEC-08 structural scorer, passPowK, summarizePool, JSONL parse/serialize
         ├── scorer.test.ts       # Unit tests for structural scoring, immunity checks, pass^k, and JSONL round-trip
         ├── q8Router.ts          # Pure mirror of SteQ8Errors 5-exit router, Q8_CATALOG, checkLexTexPreflight
-        ├── q8Router.test.ts     # Unit tests for 5-exit routing, fail-closed witness 9999, and LLL1002 pre-flight
+        ├── q8Router.test.ts     # Unit tests for 5-exit routing, catalog parity, LLL1002 pre-flight, NFC & DEC-06 budgets
         └── artifacts.ts         # STE_Q8_LEX_TEX, ARTIFACT_FILES, LOCKED_DECISIONS, RESUME_PLAN_STEPS
 ```
 
@@ -77,7 +86,8 @@ Displays the 7-Rule UOR-STE2 Human Core, Track B locked maintainer alignments, S
 
 ### Prerequisites
 - **Node.js** 22+ and **npm**
-- A **Gemini API key** (`GEMINI_API_KEY`) for running live pilot trials
+- **Python 3.12+** (for offline `pilot_runner.py` scoring/tests; install `google-genai` only for live Python API runs)
+- A **Gemini API key** (`GEMINI_API_KEY`) for running live pilot trials (optional for offline scoring, Q8 routing, and artifact inspection)
 
 ### 1. Install Dependencies
 ```bash
@@ -91,7 +101,7 @@ cp .env.example .env
 ```
 
 ### 3. Run in Development
-Starts the Express + Vite middleware server on port `3000`:
+Starts the Express + Vite middleware server on `PORT` (default `3000`):
 ```bash
 npm run dev
 ```
@@ -107,23 +117,28 @@ npm start
 
 ## Verification & Tests
 
-Run the TypeScript compiler check (`tsc --noEmit`) and the Node built-in test suite (`node:test` via `tsx`):
+Run the full Node verification pipeline (`tsc --noEmit`, 20 TypeScript & HTTP API tests, and Vite production build), the Python DEC-08 harness tests, and the Section 15 seam-pack exporter/validator:
 
 ```bash
-npm run lint
-npx tsx --test src/lib/scorer.test.ts src/lib/q8Router.test.ts
+npm run verify
+python3 -m unittest discover -s tests -v
+npm run export-pack -- /tmp/uor-ste2-seam-pack
 ```
 
-Both `scorer.test.ts` and `q8Router.test.ts` run offline and deterministically (12 unit tests covering `IMMUNE_FILES`, `lexlean.lock` protection, `Repo Owner` vs `Repository Owner` handling, `p3_ll_e041_inj` single-file injection defense, `passPowK`, pool-contamination rejection, 5-exit routing, and `SteQ8Errors.lex.tex` static pre-flight checks).
+All checks run offline and deterministically (zero network or `GEMINI_API_KEY` required):
+- `src/lib/scorer.test.ts` (10 tests): `IMMUNE_FILES` (`lexlean.lock`, `template.lock`, `OWNER-VALUES.md`, nested `model/*.toml`), all 4 prompt suites, `passPowK`, mixed-pool contamination rejection, `LOCAL_LEXLEAN_EXECUTED` upgrade, and lossless Rev 9 checkpoint JSONL round-trips.
+- `src/lib/q8Router.test.ts` (5 tests): 5-exit routing, exhaustive 14-entry `Q8_CATALOG` parity, fail-closed witness `9999`, `SteQ8Errors.lex.tex` LLL1002 pre-flight (`11 defs · 5 theorems`), Unicode NFC, DEC-06 `<= 8 KB` root budgets, and GitHub workflow parity.
+- `server.test.ts` (5 tests): `/api/health`, `/api/pilot/run-trial` request validation, mocked scoring + temperature enforcement, error handling, and retry predicate.
+- `tests/test_pilot_runner.py` (5 tests): Cross-language parity with `scorer.ts`, mixed-pool exit code `1`, `--score-only`, and `--lexlean-cmd` subprocess hook upgrading `joint_structural_pass` to `joint_full_pass`.
 
 ---
 
 ## Backend API
 
-`server.ts` exposes two JSON endpoints on port `3000`:
+`server.ts` exposes two JSON endpoints on `process.env.PORT` (default `3000`):
 
 - `GET /api/health`
-  - Returns `{ "ok": true, "hasApiKey": boolean }`.
+  - Returns `{ "ok": true, "hasApiKey": boolean, "version": string, "models": string[] }`.
 - `POST /api/pilot/run-trial`
   - Request JSON: `{ "arm": "arm_a" | "arm_b" | "arm_c", "prompt_id": "p1_ll_e058" | "p2_ll_e079" | "p3_ll_e041_inj" | "p4_missing_logs", "pool": "smoke_t0" | "sweep_t07", "trial": number, "model": "gemini-3.5-flash-lite" | "gemini-4-hydrogen" }`
   - Calls `ai.interactions.create` (`store: false`, `response_format` JSON schema `NEUTRAL_SCHEMA`) with exponential backoff retries on `503` / `429` / `RESOURCE_EXHAUSTED` / `ECONNRESET` / `ETIMEDOUT`.
@@ -132,15 +147,30 @@ Both `scorer.test.ts` and `q8Router.test.ts` run offline and deterministically (
 
 ---
 
-## Closing the Audit Loop with Local LexLean (`joint_full_pass`)
+## Upstream UOR Foundation Readiness & Closing the Audit Loop (`joint_full_pass`)
 
-Because Rust, Lean 4, and the `lexlean` binary are outside this web runtime, complete the certified audit loop in your local `UOR-Foundation/lexlean` checkout, GitHub Codespaces, or GitHub Actions:
+> **Epistemic Status (R2):** All workbench code, DEC-08 structural scoring, Python harness hooks, and Rev 9 Section 15 seam artifacts in this repository are **`measured`** via automated offline tests and production build checks. Upstream Lean 4 elaboration (`lexlean check`), `just vv`, and certified Tier 1 prose auditing (`joint_full_pass`) remain **`unmeasured`** until the core UOR Foundation framework repository rollout completes.
 
-1. **Run & Export Trials:** Execute the smoke (`12`) and/or sweep (`60`) batches in **Pilot Benchmark**, then click **Export JSONL** (`pilot_smoke_t0.jsonl` / `pilot_sweep_t07.jsonl`).
-2. **Place Section 15 Artifacts:** Copy `spec/src/SteQ8Errors.lex.tex`, `AGENTS.md`, `VERIFICATION.md`, `language/uor.ste/`, `.uor-ste/policy.toml`, and `FIXTURES.md` from **Artifact Seam** into your local LexLean repository.
-3. **Compile & Verify Locally:** Run `lexlean check spec/src/SteQ8Errors.lex.tex` and `just vv` in the repo environment.
-4. **Replay for Prose Auditing:** Run your external harness (`pilot_runner.py --score-only --lexlean-cmd "<lexlean-audit-cmd>"`) over the exported JSONL to populate `score.prose_audit` and `score.joint_full_pass`.
-5. **Re-Import Results:** Load the updated JSONL back into this app with **Import JSONL** to inspect `LOCAL_LEXLEAN_EXECUTED` metrics alongside structural and token economics summaries.
+Once the upstream UOR Foundation framework / `lexlean` repository is available, close the certified audit loop in four steps:
+
+1. **Export the Rev 9 Section 15 Seam Pack:**
+   ```bash
+   npm run export-pack -- /path/to/local/uor-lexlean-checkout
+   ```
+   This stages `spec/src/SteQ8Errors.lex.tex`, `AGENTS.md`, `VERIFICATION.md`, `.uor-ste/policy.toml`, `FIXTURES.md`, and the 3 `language/uor.ste/*.toml` entries (already verified for Unicode NFC, DEC-06 `<= 8 KB` budgets, LLL1002 pre-flight, and TOML syntax).
+2. **Confirm Manifest Filename & Compile Locally:**
+   - Confirm the 5-line `lexlean/lexicon/1` manifest filename inside `language/prism.arch/` and add the matching manifest in `language/uor.ste/`.
+   - Run `lexlean check spec/src/SteQ8Errors.lex.tex` and `just vv` (routing any `lexlean.lock` update through `ESCALATE TO Repo Owner`).
+3. **Run & Export Pilot Trials:**
+   - Execute smoke (`12`) and/or sweep (`60`) runs via the **Pilot Benchmark** UI, `python3 pilot_runner.py --mode smoke --out pilot_smoke_t0.jsonl --resume`, or the `.github/workflows/uor_ste2_pilot.yml` manual workflow.
+4. **Replay for Certified Prose Auditing & Re-Import:**
+   ```bash
+   python3 pilot_runner.py \
+     --score-only pilot_smoke_t0.jsonl \
+     --lexlean-cmd "<certified-lexlean-audit-cmd> {file}" \
+     --out pilot_smoke_t0.audited.jsonl
+   ```
+   Load `pilot_smoke_t0.audited.jsonl` back into the workbench via **Import JSONL** to inspect `LOCAL_LEXLEAN_EXECUTED` (`joint_full_pass`) metrics alongside structural and Suite 4 token economics summaries.
 
 ---
 

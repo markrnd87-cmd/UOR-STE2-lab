@@ -2,6 +2,9 @@ node_modules/
 build/
 dist/
 coverage/
+__pycache__/
+*.pyc
+pilot_*.jsonl
 .DS_Store
 *.log
 .env*

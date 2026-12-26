@@ -1,6 +1,7 @@
 export interface ArtifactFile {
   id: string;
   path: string;
+  downloadName?: string;
   tier: string;
   seam: 'outside_s15' | 'inside_s15' | 'harness' | 'ci_runner';
   language: string;
@@ -241,10 +242,11 @@ Hand-prose linters MUST NOT lint projected files as hand prose [target: hook/ci]
   {
     id: 'uor_ste_lexicon',
     path: 'language/uor.ste/ste-first-order-fault.toml + siblings',
+    downloadName: 'uor-ste-lexicon-entries.toml',
     tier: 'Lexicon Package (lexlean/entry/1)',
     seam: 'inside_s15',
     language: 'toml',
-    summary: 'Schema-exact lexlean/entry/1 starter files + lexlean/lock/2 [[package]] shape (manifest filename pending local check).',
+    summary: 'Schema-exact lexlean/entry/1 starter files + lexlean/lock/2 [[package]] shape (manifest filename pending upstream UOR Foundation repo rollout).',
     content: `# UNVERIFIED_SYNTAX: confirm exact 5-line lexlean/lexicon/1 manifest filename inside language/prism.arch/
 
 # --- language/uor.ste/ste-first-order-fault.toml ---
@@ -438,8 +440,8 @@ export const RESUME_PLAN_STEPS = [
   {
     step: 'Step 1',
     title: 'Execute the A/B/C Pilot (Track A)',
-    status: 'In Progress (2/12 Smoke Measured)',
-    detail: 'Run --mode smoke (12 calls, T=0.0) and --mode sweep (60 calls, T=0.7) using the Pilot Benchmark Studio or GitHub Actions.',
+    status: 'Ready (2/12 Smoke Measured)',
+    detail: 'Run --mode smoke (12 calls, T=0.0) and --mode sweep (60 calls, T=0.7) using the Pilot Benchmark Studio, pilot_runner.py, or GitHub Actions.',
   },
   {
     step: 'Step 2',
@@ -450,14 +452,14 @@ export const RESUME_PLAN_STEPS = [
   {
     step: 'Step 3',
     title: 'Confirm Manifest Filename & Compile (Track C)',
-    status: '4.5/5 Fences Closed',
-    detail: 'Confirm the 5-line lexlean/lexicon/1 manifest filename inside language/prism.arch/, compile SteQ8Errors.lex.tex, and route lexlean lock via ESCALATE TO Repo Owner.',
+    status: 'Pending Upstream UOR Framework Repo',
+    detail: 'Core UOR Foundation framework repo is under overhaul (expected next week). Once available, confirm the 5-line lexlean/lexicon/1 manifest filename inside language/prism.arch/, compile SteQ8Errors.lex.tex, and route lexlean lock via ESCALATE TO Repo Owner.',
   },
   {
     step: 'Step 4',
     title: 'Close the Certified Audit Loop',
     status: 'Pending Local LexLean',
-    detail: 'Replay saved JSONL logs through local LexLean (--lexlean-cmd) to upgrade joint_struct to joint_full and report exact just vv exit code.',
+    detail: 'Once upstream LexLean is available, replay saved JSONL logs through pilot_runner.py --score-only --lexlean-cmd to upgrade joint_struct to joint_full and report exact just vv exit code.',
   },
   {
     step: 'Step 5',

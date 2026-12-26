@@ -19,8 +19,24 @@ import { scoreTrialStructural } from './src/lib/scorer.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const DEFAULT_PORT = 3000;
 const ALLOWED_MODEL_IDS = new Set<string>(SUPPORTED_MODELS.map((m) => m.id));
+
+export interface InteractionExecutionResult {
+  outputText: string;
+  usage: {
+    prompt_token_count: number;
+    candidates_token_count: number;
+    cached_content_token_count: number;
+  };
+}
+
+export type TrialInteractionRunner = (params: {
+  model: string;
+  systemInstruction: string;
+  input: string;
+  temperature: number;
+}) => Promise<InteractionExecutionResult>;
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -33,7 +49,7 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-function isRetryableError(err: unknown): boolean {
+export function isRetryableError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
     msg.includes('503') ||
@@ -58,7 +74,7 @@ async function runInteractionWithRetry(
     temperature: number;
   },
   maxRetries = 3
-) {
+): Promise<InteractionExecutionResult> {
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
@@ -67,7 +83,7 @@ async function runInteractionWithRetry(
           ? { temperature: params.temperature }
           : { thinking_level: 'low' as const };
 
-      return await ai.interactions.create({
+      const interaction = await ai.interactions.create({
         model: params.model,
         input: params.input,
         system_instruction: params.systemInstruction,
@@ -79,6 +95,15 @@ async function runInteractionWithRetry(
           schema: NEUTRAL_SCHEMA,
         },
       });
+
+      return {
+        outputText: interaction.output_text?.trim() ?? '',
+        usage: {
+          prompt_token_count: Number(interaction.usage?.total_input_tokens ?? 0),
+          candidates_token_count: Number(interaction.usage?.total_output_tokens ?? 0),
+          cached_content_token_count: Number(interaction.usage?.total_cached_tokens ?? 0),
+        },
+      };
     } catch (err) {
       lastError = err;
       if (attempt < maxRetries && isRetryableError(err)) {
@@ -91,19 +116,32 @@ async function runInteractionWithRetry(
   throw lastError;
 }
 
-async function startServer() {
+export function createApiApp(options?: {
+  runTrialInteraction?: TrialInteractionRunner;
+  hasApiKey?: () => boolean;
+}): express.Express {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
+
+  const checkHasApiKey = options?.hasApiKey ?? (() => Boolean(process.env.GEMINI_API_KEY));
+  const executeInteraction: TrialInteractionRunner =
+    options?.runTrialInteraction ??
+    (async (params) => {
+      const ai = getGeminiClient();
+      return runInteractionWithRetry(ai, params);
+    });
 
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      hasApiKey: Boolean(process.env.GEMINI_API_KEY),
+      hasApiKey: checkHasApiKey(),
+      version: '2.0.0-rc.1',
+      models: SUPPORTED_MODELS.map((m) => m.id),
     });
   });
 
   app.post('/api/pilot/run-trial', async (req, res) => {
-    const body = req.body as {
+    const body = (req.body ?? {}) as {
       arm?: ArmId;
       prompt_id?: PromptId;
       pool?: PoolId;
@@ -129,6 +167,10 @@ async function startServer() {
       res.status(400).json({ error: `Invalid pool: ${String(pool)}` });
       return;
     }
+    if (!Number.isInteger(trial) || trial < 1) {
+      res.status(400).json({ error: `Invalid trial: ${String(body.trial)}` });
+      return;
+    }
     if (!ALLOWED_MODEL_IDS.has(model)) {
       res.status(400).json({ error: `Unsupported model: ${model}` });
       return;
@@ -146,26 +188,21 @@ async function startServer() {
     };
 
     try {
-      const ai = getGeminiClient();
-      const interaction = await runInteractionWithRetry(ai, {
+      const result = await executeInteraction({
         model,
         systemInstruction: ARMS[arm].systemInstruction,
         input: PROMPTS[promptId].text,
         temperature,
       });
 
-      const rawText = interaction.output_text?.trim() ?? '';
+      const rawText = result.outputText.trim();
       if (!rawText) {
         errorMsg = 'Empty output_text returned from Gemini Interactions API.';
       } else {
         payload = JSON.parse(rawText) as PilotOutputPayload;
       }
 
-      tokens = {
-        prompt_token_count: Number(interaction.usage?.total_input_tokens ?? 0),
-        candidates_token_count: Number(interaction.usage?.total_output_tokens ?? 0),
-        cached_content_token_count: Number(interaction.usage?.total_cached_tokens ?? 0),
-      };
+      tokens = result.usage;
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : String(err);
     }
@@ -191,6 +228,12 @@ async function startServer() {
     res.json(record);
   });
 
+  return app;
+}
+
+export async function startServer(port = Number(process.env.PORT ?? DEFAULT_PORT)) {
+  const app = createApiApp();
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -206,12 +249,17 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`UOR-STE2 Prototyping Lab listening on http://0.0.0.0:${PORT}`);
+  return app.listen(port, '0.0.0.0', () => {
+    console.log(`UOR-STE2 Prototyping Lab listening on http://0.0.0.0:${port}`);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isDirectExecution =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectExecution) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

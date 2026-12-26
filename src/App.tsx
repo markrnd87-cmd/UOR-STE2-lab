@@ -6,10 +6,15 @@ import { ArtifactSeamView } from './components/ArtifactSeamView.tsx';
 import { BlueprintView } from './components/BlueprintView.tsx';
 import {
   REV9_SMOKE_CHECKPOINT,
+  SUPPORTED_MODELS,
   type PoolId,
   type TrialRecord,
 } from './lib/protocol.ts';
-import { parseJsonlRecords, serializeJsonl } from './lib/scorer.ts';
+import {
+  buildEmptySweepTemplate,
+  parseJsonlRecords,
+  serializeJsonl,
+} from './lib/scorer.ts';
 
 type TabId = 'pilot' | 'q8' | 'artifacts' | 'blueprint';
 
@@ -36,7 +41,7 @@ export default function App() {
     loadSavedPool(STORAGE_KEYS.smoke, REV9_SMOKE_CHECKPOINT)
   );
   const [sweepRecords, setSweepRecords] = useState<TrialRecord[]>(() =>
-    loadSavedPool(STORAGE_KEYS.sweep, [])
+    loadSavedPool(STORAGE_KEYS.sweep, buildEmptySweepTemplate(SUPPORTED_MODELS[0].id))
   );
 
   useEffect(() => {
@@ -49,9 +54,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (sweepRecords.length > 0) {
-        localStorage.setItem(STORAGE_KEYS.sweep, serializeJsonl(sweepRecords));
-      }
+      localStorage.setItem(STORAGE_KEYS.sweep, serializeJsonl(sweepRecords));
     } catch {
       // Ignore storage quota errors
     }

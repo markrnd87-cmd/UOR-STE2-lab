@@ -30,7 +30,7 @@ export const ArtifactSeamView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = file.path.split('/').pop() ?? `${file.id}.txt`;
+    a.download = file.downloadName ?? file.path.split('/').pop() ?? `${file.id}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();

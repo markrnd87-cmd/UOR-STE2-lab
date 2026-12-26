@@ -1,0 +1,40 @@
+name: UOR-STE2 v2.0 Pilot Runner
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke (12 calls @ T=0.0) or sweep (60 calls @ T=0.7)"
+        required: true
+        default: "smoke"
+        type: choice
+        options:
+          - smoke
+          - sweep
+      model:
+        description: "Pinned Gemini model ID"
+        required: true
+        default: "gemini-3.5-flash-lite"
+
+jobs:
+  run-pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-genai
+      - name: Run UOR-STE2 Pilot (${{ inputs.mode }})
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 pilot_runner.py \
+            --mode "${{ inputs.mode }}" \
+            --model "${{ inputs.model }}" \
+            --out "pilot_${{ inputs.mode }}.jsonl" \
+            --resume
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-${{ inputs.mode }}-jsonl
+          path: pilot_*.jsonl

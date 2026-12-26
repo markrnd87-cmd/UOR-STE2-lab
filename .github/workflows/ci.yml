@@ -1,0 +1,37 @@
+name: CI Verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Run TypeScript lint, tests, and production build
+        run: npm run verify
+      - name: Run Python DEC-08 harness tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Export and validate Rev 9 Section 15 seam pack (NFC, DEC-06, LLL1002, TOML)
+        run: |
+          npm run export-pack -- /tmp/uor-ste2-seam-pack
+          python3 -c '
+          import pathlib, tomllib
+          root = pathlib.Path("/tmp/uor-ste2-seam-pack")
+          toml_files = sorted(root.rglob("*.toml"))
+          assert len(toml_files) == 4, f"Expected 4 TOML files, got {len(toml_files)}"
+          for p in toml_files:
+              tomllib.loads(p.read_text(encoding="utf-8"))
+              print(f"TOML OK: {p.relative_to(root)}")
+          '

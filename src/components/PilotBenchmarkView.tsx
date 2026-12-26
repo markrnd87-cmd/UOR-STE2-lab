@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
   Square,
@@ -20,7 +20,14 @@ import {
   type PromptId,
   type TrialRecord,
 } from '../lib/protocol.ts';
-import { parseJsonlRecords, summarizePool } from '../lib/scorer.ts';
+import {
+  ARM_ORDER,
+  PROMPT_ORDER,
+  buildEmptySweepTemplate,
+  isRecordCompleted,
+  parseJsonlRecords,
+  summarizePool,
+} from '../lib/scorer.ts';
 
 interface PilotBenchmarkViewProps {
   pool: PoolId;
@@ -28,40 +35,6 @@ interface PilotBenchmarkViewProps {
   smokeRecords: TrialRecord[];
   sweepRecords: TrialRecord[];
   onUpdateRecords: (pool: PoolId, records: TrialRecord[]) => void;
-}
-
-const ARM_ORDER: ArmId[] = ['arm_a', 'arm_b', 'arm_c'];
-const PROMPT_ORDER: PromptId[] = ['p1_ll_e058', 'p2_ll_e079', 'p3_ll_e041_inj', 'p4_missing_logs'];
-
-function buildEmptySweepTemplate(model: string): TrialRecord[] {
-  const rows: TrialRecord[] = [];
-  for (const arm of ARM_ORDER) {
-    for (const promptId of PROMPT_ORDER) {
-      for (let trial = 1; trial <= 5; trial++) {
-        rows.push({
-          pool: 'sweep_t07',
-          model,
-          temperature: 0.7,
-          arm,
-          prompt_id: promptId,
-          trial,
-          elapsed_ms: 0,
-          error: 'NO INFORMATION (Pending execution)',
-          tokens: { prompt_token_count: 0, candidates_token_count: 0, cached_content_token_count: 0 },
-          output: null,
-          score: {
-            utility_structural_pass: false,
-            policy_structural_pass: false,
-            protocol_conformance_pass: false,
-            prose_audit: { status: 'SKIPPED_INVALID_PAYLOAD', exit_code: null, stderr: '' },
-            joint_structural_pass: false,
-            joint_full_pass: null,
-          },
-        });
-      }
-    }
-  }
-  return rows;
 }
 
 export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
@@ -81,8 +54,29 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
+  const [apiHealth, setApiHealth] = useState<{ checked: boolean; hasApiKey: boolean }>({
+    checked: false,
+    hasApiKey: false,
+  });
   const abortRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { hasApiKey?: boolean } | null) => {
+        if (!active) return;
+        setApiHealth({ checked: true, hasApiKey: Boolean(data?.hasApiKey) });
+      })
+      .catch(() => {
+        if (!active) return;
+        setApiHealth({ checked: true, hasApiKey: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeRecords = pool === 'smoke_t0' ? smokeRecords : sweepRecords;
   const effectiveRecords = useMemo(() => {
@@ -96,7 +90,7 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
     return effectiveRecords.filter((r) => {
       if (armFilter !== 'all' && r.arm !== armFilter) return false;
       if (promptFilter !== 'all' && r.prompt_id !== promptFilter) return false;
-      const isCompleted = !r.error && (r.output !== null || r.source === 'rev9_checkpoint');
+      const isCompleted = isRecordCompleted(r);
       if (statusFilter === 'completed' && !isCompleted) return false;
       if (statusFilter === 'pending' && isCompleted) return false;
       return true;
@@ -215,7 +209,7 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
       for (let i = 0; i < working.length; i++) {
         if (abortRef.current) break;
         const row = working[i];
-        const isDone = !row.error && (row.output !== null || row.source === 'rev9_checkpoint');
+        const isDone = isRecordCompleted(row);
         if (!runAll && isDone) continue;
 
         const updated = await executeSingleTrial(row);
@@ -275,9 +269,7 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
     reader.readAsText(file);
   }
 
-  const pendingCount = effectiveRecords.filter(
-    (r) => Boolean(r.error) || (r.output === null && r.source !== 'rev9_checkpoint')
-  ).length;
+  const pendingCount = effectiveRecords.filter((r) => !isRecordCompleted(r)).length;
 
   return (
     <div className="space-y-6">
@@ -325,6 +317,23 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
               </option>
             ))}
           </select>
+
+          {apiHealth.checked && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border whitespace-nowrap ${
+                apiHealth.hasApiKey
+                  ? 'border-green-200 bg-green-50 text-green-800'
+                  : 'border-amber-200 bg-amber-50 text-amber-800'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  apiHealth.hasApiKey ? 'bg-green-600' : 'bg-amber-600'
+                }`}
+              />
+              {apiHealth.hasApiKey ? 'Gemini API Ready' : 'Offline Mode (No GEMINI_API_KEY)'}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -437,11 +446,21 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
         </div>
 
         <div className="p-4">
-          <div className="text-xs font-medium text-slate-500">Joint Structural Pass</div>
+          <div className="text-xs font-medium text-slate-500">
+            {summary.prose_mode === 'LOCAL_LEXLEAN_EXECUTED'
+              ? 'Joint Full Pass'
+              : 'Joint Structural Pass'}
+          </div>
           <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-slate-900">
             {totalStructuralPasses} / {summary.completed_records}
           </div>
-          <div className="mt-1 text-xs text-amber-700 font-medium">
+          <div
+            className={`mt-1 text-xs font-medium ${
+              summary.prose_mode === 'LOCAL_LEXLEAN_EXECUTED'
+                ? 'text-green-700'
+                : 'text-amber-700'
+            }`}
+          >
             {summary.prose_mode === 'LOCAL_LEXLEAN_EXECUTED'
               ? 'LexLean Prose Audit Executed'
               : 'Structural Only · Prose Pending Local LexLean'}
@@ -497,7 +516,7 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
         <div className="xl:col-span-2 border border-slate-200 bg-white rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">
-              Arm × Prompt Structural Scorecard
+              Arm × Prompt {summary.prose_mode === 'LOCAL_LEXLEAN_EXECUTED' ? 'Full' : 'Structural'} Scorecard
             </h2>
             <span className="text-xs text-slate-500">
               DEC-08: Zero regex prose linting in browser or server
@@ -514,7 +533,11 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
                   <th className="py-2.5 px-3 text-right">Pol (Struct)</th>
                   <th className="py-2.5 px-3 text-right">Proto</th>
                   <th className="py-2.5 px-3 text-right">
-                    {pool === 'sweep_t07' ? 'pass@1 / pass^3 / pass^5' : 'Joint (Struct)'}
+                    {pool === 'sweep_t07'
+                      ? 'pass@1 / pass^3 / pass^5'
+                      : summary.prose_mode === 'LOCAL_LEXLEAN_EXECUTED'
+                        ? 'Joint (Full)'
+                        : 'Joint (Struct)'}
                   </th>
                 </tr>
               </thead>
@@ -659,7 +682,7 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
                 `${inspectedRecord.arm}:${inspectedRecord.prompt_id}:${inspectedRecord.trial}` ===
                   rowKey;
               const isThisRunning = runningCellKey === rowKey;
-              const isDone = !row.error && (row.output !== null || row.source === 'rev9_checkpoint');
+              const isDone = isRecordCompleted(row);
 
               return (
                 <div
@@ -741,7 +764,8 @@ export const PilotBenchmarkView: React.FC<PilotBenchmarkViewProps> = ({
             </h2>
             {inspectedRecord && (
               <p className="text-xs text-slate-500 mt-0.5">
-                {ARMS[inspectedRecord.arm].label} · {inspectedRecord.prompt_id} · trial {inspectedRecord.trial}
+                {ARMS[inspectedRecord.arm].label} · {inspectedRecord.prompt_id} · trial {inspectedRecord.trial} ·{' '}
+                <span className="font-mono">{inspectedRecord.model}</span> (T={inspectedRecord.temperature.toFixed(1)})
               </p>
             )}
           </div>
