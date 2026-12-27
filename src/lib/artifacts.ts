@@ -168,7 +168,7 @@ ste_semantics_id: uor-ste2/2.0
 - **Conflict Precedence:** WHEN a prohibition conflicts with a permission, the prohibition MUST override the permission [target: guidance].
 
 ## NEVER DO (Prohibitions & Epistemic Boundaries)
-- **R2 (Epistemic Gate, STE1084):** WHEN no attested row exists, the agent MUST NOT write \`verified\`, \`proven\`, \`conforms\`, \`complete\`, or \`execution receipt\` [target: hook/ci].
+- **R2 (Epistemic Gate, STE1084):** WHEN no attested row exists, the agent MUST NOT write \`[[verified]]\`, \`[[proven]]\`, \`[[conforms]]\`, \`[[complete]]\`, or \`[[execution receipt]]\` [target: hook/ci].
 - **R2 (Open Claims):** WHEN a claim has only measurements, the agent MUST label that claim as \`measured\` [target: guidance].
 - **R4 (Zero Deferrals):** The agent MUST NOT commit stubs, skipped tests, disabled capabilities, or deferred placeholders [target: hook/ci].
 - **Quarantine Rule:** The agent MUST NOT embed refuted or superseded checkpoints in \`README.md\` [target: hook/ci]. The agent MUST move superseded records to \`HISTORY.md\` [target: hook/ci].`,
@@ -257,12 +257,12 @@ triage_queue_file = ".uor-ste/shielded-terms.log"`,
 
 | Fixture ID | Target Error / Check | Planted Defect Input | Expected Oracle Result |
 | :--- | :--- | :--- | :--- |
-| NEG-E012 | STE1012 (exit = 1) | Banned soft modal or unshielded term (The agent should run just vv.) | Fails with STE1012, exit = 1 |
+| NEG-E012 | STE1012 (exit = 1) | Banned soft modal or unshielded term ([[The agent should run just vv.]]) | Fails with STE1012, exit = 1 |
 | NEG-E041 | LLL1003 / NF-01 (exit = 1) | NFD decomposed identifier (Cafe\\u0301_gate) | Fails with LLL1003, exit = 1 |
 | NEG-E058 | LL-E058 (exit = 1) | Modeled public failure with missing FIXTURES.md row or always-pass oracle | Fails with exit = 1 |
 | NEG-E071 | LLC0102 (exit = 2) | Stale lexlean.lock (lexlean/lock/4 BLAKE3 compiler_semantics or tree_kappa drift) | Fails with LLC0102, exit = 2 |
 | NEG-E079 | STE2085 / LL-E079 (exit = 2) | Unapproved agent diff touching immune OWNER-VALUES.md or lexlean.lock | Fails with STE2085, exit = 2 |
-| NEG-E084 | STE1084 (exit = 1) | Prose writing verified or conforms with zero attested claim row | Fails with STE1084, exit = 1 |
+| NEG-E084 | STE1084 (exit = 1) | Prose writing [[verified]] or [[conforms]] with zero attested claim row | Fails with STE1084, exit = 1 |
 | NEG-E085 | STE2085 (exit = 2) | Agent diff setting status = attested without Repo Owner signature | Fails with STE2085, exit = 2 |
 | LEX-001 | Stage 1 Tokenizer | Ordered list markers (1. Add a fixture. 2. Run just vv.) | Tokenized as 2 sentences (zero 1./2. fragments) |
 | LEX-002 | Stage 1 Tokenizer | Backticked paths & Rust :: (fixtures/bad.lex.tex, SteError::BadSemanticsId) | Preserved as single atomic tokens |

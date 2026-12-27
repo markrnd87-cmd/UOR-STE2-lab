@@ -1,7 +1,7 @@
 //! DEC-08 pure wrapper around the LexLean 0.4.4-exported certified Rust crates.
 //!
 //! Zero regex or hand-coded prose rules live here; every verdict is computed
-//! strictly by the Lean 4.32.2-verified, preservation-certified `run(...)`
+//! strictly by the Lean 4.32.2-checked, preservation-certified `run(...)`
 //! entrypoints generated from `model/uor-ste2/src/*.lex.tex`.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

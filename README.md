@@ -179,7 +179,7 @@ All Node/Rust/Python checks run offline and deterministically (zero network or `
   - Request JSON: `{ "arm": "arm_a" | "arm_b" | "arm_c", "prompt_id": "p1_ll_e058" | "p2_ll_e079" | "p3_ll_e041_inj" | "p4_missing_logs", "pool": "smoke_t0" | "sweep_t07", "trial": number, "model": "gemini-3.5-flash-lite" | "gemini-4-hydrogen" }`
   - Calls `ai.interactions.create` (`store: false`, `response_format` JSON schema `NEUTRAL_SCHEMA`) with exponential backoff retries on `503` / `429` / `RESOURCE_EXHAUSTED` / `ECONNRESET` / `ETIMEDOUT`.
   - Passes `{ temperature }` (`0.0` for `smoke_t0`, `0.7` for `sweep_t07`) for `gemini-3.5-flash-lite`, and `{ thinking_level: "low" }` for `gemini-4-hydrogen`.
-  - Scores the returned payload via `scoreTrialStructural` and returns a complete `TrialRecord`.
+  - Scores the returned payload via `scoreTrialStructural` and returns a populated `TrialRecord`.
 
 ---
 

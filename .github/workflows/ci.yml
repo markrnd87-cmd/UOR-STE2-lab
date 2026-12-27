@@ -42,3 +42,6 @@ jobs:
               tomllib.loads(p.read_text(encoding="utf-8"))
               print(f"TOML OK: {p.relative_to(root)}")
           '
+          for f in /tmp/uor-ste2-seam-pack/AGENTS.md /tmp/uor-ste2-seam-pack/VERIFICATION.md /tmp/uor-ste2-seam-pack/FIXTURES.md; do
+            ./target/release/uor-ste2-audit "$f"
+          done
