@@ -98,25 +98,41 @@ mod tests {
 
         for term in [
             b"The crate is verified.".as_slice(),
-            b"The invariant is proven.".as_slice(),
-            b"Gateway conforms to MCP.".as_slice(),
-            b"Migration is complete.".as_slice(),
-            b"Attach execution receipt.".as_slice(),
+            b"The crate is Verified.".as_slice(),
+            b"The invariant is PROVEN.".as_slice(),
+            b"Gateway Conforms to MCP.".as_slice(),
+            b"Migration is COMPLETE.".as_slice(),
+            b"Attach Execution Receipt.".as_slice(),
+            b"[[ unclosed bracket still blocks verified".as_slice(),
+            b"[[verified]] outside Verified still blocks".as_slice(),
         ] {
             let blocked = audit_prose(term, ClaimLevel::Measured).expect("r2 block");
-            assert_eq!(blocked, AuditVerdict { code: 1084, exit_code: 1 });
+            assert_eq!(blocked, AuditVerdict { code: 1084, exit_code: 1 }, "expected STE1084 for {:?}", String::from_utf8_lossy(term));
 
             let allowed = audit_prose(term, ClaimLevel::Attested).expect("attested pass");
-            assert_eq!(allowed, AuditVerdict { code: 0, exit_code: 0 });
+            assert_eq!(allowed, AuditVerdict { code: 0, exit_code: 0 }, "expected PASS at attested for {:?}", String::from_utf8_lossy(term));
+        }
+
+        // Substring false-positive immunity and [[...]] CTE bracket shielding
+        for safe in [
+            b"The audit is incomplete and needs provenance.".as_slice(),
+            b"Completed checks remain unproven until signed.".as_slice(),
+            b"The pipeline is completely deterministic.".as_slice(),
+            b"Inspect [[verified]] and [[should_retry]] and [[execution receipt]] in policy.".as_slice(),
+            b"Check [[PROVEN]] or [[Could]] inside CTE brackets.".as_slice(),
+        ] {
+            let ok = audit_prose(safe, ClaimLevel::Measured).expect("false-positive safe");
+            assert_eq!(ok, AuditVerdict { code: 0, exit_code: 0 }, "unexpected failure for {:?}", String::from_utf8_lossy(safe));
         }
 
         for modal in [
             b"The agent should run just vv.".as_slice(),
-            b"This might fail.".as_slice(),
-            b"It could drift.".as_slice(),
+            b"The agent SHOULD run just vv.".as_slice(),
+            b"This Might fail.".as_slice(),
+            b"It Could drift.".as_slice(),
         ] {
             let v = audit_prose(modal, ClaimLevel::Measured).expect("soft modal");
-            assert_eq!(v, AuditVerdict { code: 1012, exit_code: 1 });
+            assert_eq!(v, AuditVerdict { code: 1012, exit_code: 1 }, "expected STE1012 for {:?}", String::from_utf8_lossy(modal));
         }
 
         let both = audit_prose(b"It should be verified.", ClaimLevel::Measured).expect("precedence");

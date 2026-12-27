@@ -25,6 +25,76 @@ definition{
 }
 
 definition{
+  name: asciiLowerByte,
+  parameters: [ch : Bytes],
+  result: Bytes,
+  body: (if (containsBytes 0x4142434445464748494a4b4c4d4e4f505152535455565758595a ch) then (if (prim equal ch 0x41 : Bool) then 0x61 else (if (prim equal ch 0x42 : Bool) then 0x62 else (if (prim equal ch 0x43 : Bool) then 0x63 else (if (prim equal ch 0x44 : Bool) then 0x64 else (if (prim equal ch 0x45 : Bool) then 0x65 else (if (prim equal ch 0x46 : Bool) then 0x66 else (if (prim equal ch 0x47 : Bool) then 0x67 else (if (prim equal ch 0x48 : Bool) then 0x68 else (if (prim equal ch 0x49 : Bool) then 0x69 else (if (prim equal ch 0x4a : Bool) then 0x6a else (if (prim equal ch 0x4b : Bool) then 0x6b else (if (prim equal ch 0x4c : Bool) then 0x6c else (if (prim equal ch 0x4d : Bool) then 0x6d else (if (prim equal ch 0x4e : Bool) then 0x6e else (if (prim equal ch 0x4f : Bool) then 0x6f else (if (prim equal ch 0x50 : Bool) then 0x70 else (if (prim equal ch 0x51 : Bool) then 0x71 else (if (prim equal ch 0x52 : Bool) then 0x72 else (if (prim equal ch 0x53 : Bool) then 0x73 else (if (prim equal ch 0x54 : Bool) then 0x74 else (if (prim equal ch 0x55 : Bool) then 0x75 else (if (prim equal ch 0x56 : Bool) then 0x76 else (if (prim equal ch 0x57 : Bool) then 0x77 else (if (prim equal ch 0x58 : Bool) then 0x78 else (if (prim equal ch 0x59 : Bool) then 0x79 else 0x7a))))))))))))))))))))))))) else ch),
+  executable: true
+}
+
+definition{
+  name: isWordByte,
+  parameters: [ch : Bytes],
+  result: Bool,
+  body: (containsBytes 0x303132333435363738394142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a5f ch),
+  executable: true
+}
+
+definition{
+  name: isWordAt,
+  parameters: [subject : Bytes, position : Nat],
+  result: Bool,
+  body: (match (prim slice subject position 1 : (Option Bytes))
+    | Option.some ch => (isWordByte ch)
+    | Option.none => false),
+  executable: true
+}
+
+definition{
+  name: isWordBoundaryAt,
+  parameters: [subject : Bytes, position : Nat, size : Nat],
+  result: Bool,
+  body: (let leftOk : Bool := (if (position =? 0) then true else (not (isWordAt subject (prim subtract position 1 : Nat)))); (let rightOk : Bool := (not (isWordAt subject (position + size))); (leftOk && rightOk))),
+  executable: true
+}
+
+definition{
+  name: byteFoldedEqualAt,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat, offset : Nat],
+  result: Bool,
+  body: (match (prim slice subject (position + offset) 1 : (Option Bytes))
+    | Option.some subjectByte => (match (prim slice needle offset 1 : (Option Bytes))
+      | Option.some needleByte => (prim equal (asciiLowerByte subjectByte) needleByte : Bool)
+      | Option.none => false)
+    | Option.none => false),
+  executable: true
+}
+
+definition{
+  name: matchWordFoldedAt,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat],
+  result: Bool,
+  body: (let total : Nat := (prim length subject : Nat); (let size : Nat := (prim length needle : Nat); (if (size =? 0) then false else (if (total <? (position + size)) then false else (if (not (isWordBoundaryAt subject position size)) then false else (let finalOffset : Nat := (first (prim iterate_until (fun [needle, position, size, subject] (offset : Nat) => (if (byteFoldedEqualAt subject needle position offset) then (if ((offset + 1) <? size) then (ctor Option.some [Nat] (offset + 1)) else (ctor Option.none [Nat])) else (ctor Option.none [Nat]))) size 0 : (Nat * Bool))); (((finalOffset + 1) =? size) && (byteFoldedEqualAt subject needle position finalOffset)))))))),
+  executable: true
+}
+
+definition{
+  name: hasClosingCteAfter,
+  parameters: [subject : Bytes, startPos : Nat],
+  result: Bool,
+  body: (let total : Nat := (prim length subject : Nat); (if (total <? (startPos + 2)) then false else (let foundPos : Nat := (first (prim iterate_until (fun [subject, total] (position : Nat) => (if (matchAt subject 0x5d5d position) then (ctor Option.none [Nat]) else (if ((position + 2) <? total) then (ctor Option.some [Nat] (position + 1)) else (ctor Option.none [Nat])))) (total + 1) startPos : (Nat * Bool))); (matchAt subject 0x5d5d foundPos)))),
+  executable: true
+}
+
+definition{
+  name: containsWordFoldedUnshielded,
+  parameters: [subject : Bytes, needle : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length subject : Nat); (let size : Nat := (prim length needle : Nat); (if (total <? size) then false else (let finalState : (Nat * Bool) := (first (prim iterate_until (fun [needle, size, subject, total] (state : (Nat * Bool)) => (let position : Nat := (first state); (let inCte : Bool := (second state); (if inCte then (if (matchAt subject 0x5d5d position) then (if ((position + 2) <? total) then (ctor Option.some [(Nat * Bool)] ((position + 2), false)) else (ctor Option.none [(Nat * Bool)])) else (if ((position + 1) <? total) then (ctor Option.some [(Nat * Bool)] ((position + 1), true)) else (ctor Option.none [(Nat * Bool)]))) else (if ((matchAt subject 0x5b5b position) && (hasClosingCteAfter subject (position + 2))) then (if ((position + 2) <? total) then (ctor Option.some [(Nat * Bool)] ((position + 2), true)) else (ctor Option.none [(Nat * Bool)])) else (if (matchWordFoldedAt subject needle position) then (ctor Option.none [(Nat * Bool)]) else (if ((position + size) <? total) then (ctor Option.some [(Nat * Bool)] ((position + 1), false)) else (ctor Option.none [(Nat * Bool)])))))))) (total + 1) (0, false) : ((Nat * Bool) * Bool))); ((not (second finalState)) && (matchWordFoldedAt subject needle (first finalState))))))),
+  executable: true
+}
+
+definition{
   name: hasForbiddenLexTexChar,
   parameters: [source : Bytes],
   result: Bool,
@@ -36,7 +106,7 @@ definition{
   name: hasEpistemicClaimTerm,
   parameters: [prose : Bytes],
   result: Bool,
-  body: ((containsBytes prose 0x7665726966696564) || ((containsBytes prose 0x70726f76656e) || ((containsBytes prose 0x636f6e666f726d73) || ((containsBytes prose 0x636f6d706c657465) || (containsBytes prose 0x657865637574696f6e2072656365697074))))),
+  body: ((containsWordFoldedUnshielded prose 0x7665726966696564) || ((containsWordFoldedUnshielded prose 0x70726f76656e) || ((containsWordFoldedUnshielded prose 0x636f6e666f726d73) || ((containsWordFoldedUnshielded prose 0x636f6d706c657465) || (containsWordFoldedUnshielded prose 0x657865637574696f6e2072656365697074))))),
   executable: true
 }
 
@@ -44,7 +114,7 @@ definition{
   name: hasBannedSoftModal,
   parameters: [prose : Bytes],
   result: Bool,
-  body: ((containsBytes prose 0x73686f756c64) || ((containsBytes prose 0x6d69676874) || (containsBytes prose 0x636f756c64))),
+  body: ((containsWordFoldedUnshielded prose 0x73686f756c64) || ((containsWordFoldedUnshielded prose 0x6d69676874) || (containsWordFoldedUnshielded prose 0x636f756c64))),
   executable: true
 }
 

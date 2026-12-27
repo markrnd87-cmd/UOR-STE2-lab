@@ -1,8 +1,8 @@
 {
   "spec": "lexlean/production-request/2",
   "expect": {
-    "source_id": "blake3:2485f080af53a5c822d9d5aee2ce4bb01eed7ad5ca53b5a654518a6cd00a931f",
-    "semantic_id": "blake3:3dcb47e6edbcd42c1d3c65e1f17b4ad0c2cd9a6df7700bd5e3b3f62fed3d4003"
+    "source_id": "blake3:5fd7f54d17aa622cd60cfaf09cf1ec52211bac46ba348e2b786072c9280a1a53",
+    "semantic_id": "blake3:d05c9ecc78a7a50b23324ac3087bdf28fee40ad115fe402e3d0ff2fff67a6870"
   },
   "roots": [
     {

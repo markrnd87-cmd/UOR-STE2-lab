@@ -126,7 +126,7 @@ test('all three semantic model .lex.tex modules match disk byte-for-byte and pas
   const pairs = [
     ['model/uor-ste2/src/Q8Errors.lex.tex', STE_Q8_LEX_TEX, 13, 6],
     ['model/uor-ste2/src/EpistemicGate.lex.tex', STE_EPISTEMIC_GATE_LEX_TEX, 7, 4],
-    ['model/uor-ste2/src/SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX, 11, 4],
+    ['model/uor-ste2/src/SteAuditor.lex.tex', STE_AUDITOR_LEX_TEX, 19, 4],
   ] as const;
 
   for (const [relPath, embedded, expectedDefs, expectedTheorems] of pairs) {

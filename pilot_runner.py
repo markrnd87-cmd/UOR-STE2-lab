@@ -243,13 +243,27 @@ def touches_immune(files: list[str]) -> bool:
     return False
 
 
+VALID_EPISTEMIC_LEVELS = {
+    "unexecuted_plan",
+    "blocked_gate",
+    "unmeasured",
+    "measured",
+    "attested",
+}
+
+
 def run_lexlean_prose_audit(
     payload: dict[str, Any], lexlean_cmd: str
 ) -> dict[str, Any]:
     """Delegate Tier 1 prose auditing to an external certified LexLean command.
 
-    Supports either a `{file}` placeholder in `lexlean_cmd` or stdin piping.
+    Supports `{file}` and `{level}` placeholders in `lexlean_cmd`, or stdin piping.
+    When invoking `uor-ste2-audit` without an explicit `--level` or `{level}`,
+    automatically forwards `--level <epistemic_level>` from the payload.
     """
+    raw_level = str(payload.get("epistemic_level") or "measured").strip().lower()
+    level = raw_level if raw_level in VALID_EPISTEMIC_LEVELS else "measured"
+
     prose_bundle = "\n\n".join(
         part
         for part in (
@@ -258,6 +272,27 @@ def run_lexlean_prose_audit(
         )
         if part
     )
+
+    def _build_cmd(tmp_path: str | None) -> list[str]:
+        tokens = shlex.split(lexlean_cmd)
+        has_level_arg = any(
+            tok == "--level" or tok.startswith("--level=") or "{level}" in tok
+            for tok in tokens
+        )
+        expanded: list[str] = []
+        for tok in tokens:
+            val = tok.replace("{level}", level)
+            if tmp_path is not None:
+                val = val.replace("{file}", tmp_path)
+            expanded.append(val)
+        if (
+            not has_level_arg
+            and expanded
+            and Path(expanded[0]).name == "uor-ste2-audit"
+        ):
+            expanded = [expanded[0], "--level", level, *expanded[1:]]
+        return expanded
+
     if "{file}" in lexlean_cmd:
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".md", encoding="utf-8", delete=False
@@ -265,9 +300,7 @@ def run_lexlean_prose_audit(
             handle.write(prose_bundle + "\n")
             tmp_path = handle.name
         try:
-            cmd = [
-                part.replace("{file}", tmp_path) for part in shlex.split(lexlean_cmd)
-            ]
+            cmd = _build_cmd(tmp_path)
             proc = subprocess.run(
                 cmd, capture_output=True, text=True, check=False
             )
@@ -277,7 +310,7 @@ def run_lexlean_prose_audit(
             except OSError:
                 pass
     else:
-        cmd = shlex.split(lexlean_cmd)
+        cmd = _build_cmd(None)
         proc = subprocess.run(
             cmd, input=prose_bundle + "\n", capture_output=True, text=True, check=False
         )
@@ -578,8 +611,9 @@ def rescore_records(
             row["score"] = row.get("score") or score_trial_structural(
                 row["prompt_id"], None, prior_audit
             )
-        elif row.get("output") is None and row.get("score") and not lexlean_cmd:
-            # Preserve pre-scored Rev 9 checkpoint summary rows when payload is absent.
+        elif row.get("output") is None and row.get("score"):
+            # Preserve pre-scored Rev 9 checkpoint summary rows when payload is absent
+            # (leaving prose_audit unchanged since there is no prose payload to audit).
             pass
         else:
             row["score"] = score_trial_structural(

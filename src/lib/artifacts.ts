@@ -300,7 +300,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install google-genai
+      - run: pip install google-genai==3.12.0
       - name: Run UOR-STE2 Pilot (\${{ inputs.mode }})
         env:
           GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
@@ -351,7 +351,7 @@ export const RESUME_PLAN_STEPS = [
     step: 'Step 3',
     title: 'LexLean 1.2 Semantic Model & Certified Rust Export (Track C)',
     status: 'Measured (Lean 4.32.2 + Rust Export)',
-    detail: 'model/uor-ste2/ (Q8Errors, EpistemicGate, SteAuditor) passed lexlean lock --check, fmt --check, and Lean 4.32.2 verify --all (attestation blake3:7f4f667d...). Exported 4 safe Rust crates via lexlean production build + verify-artifact and wrapped them in crates/uor-ste2-audit.',
+    detail: 'model/uor-ste2/ (Q8Errors, EpistemicGate, SteAuditor) passed lexlean lock --check, fmt --check, and Lean 4.32.2 verify --all (attestation blake3:501dd466...). Exported 4 safe Rust crates via lexlean production build + verify-artifact and wrapped them in crates/uor-ste2-audit.',
   },
   {
     step: 'Step 4',
